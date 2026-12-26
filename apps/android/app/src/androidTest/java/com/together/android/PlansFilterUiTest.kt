@@ -57,35 +57,27 @@ class PlansFilterUiTest {
             CompositionLocalProvider(LocalConfiguration provides configuration) { TogetherApp(repo) }
         }
         stage("content-ready")
-        if (compose.onAllNodesWithTag("navigation.open").fetchSemanticsNodes().isNotEmpty())
-            compose.onNodeWithTag("navigation.open").performClick()
-        compose.onNodeWithTag("nav.plans").performClick()
+        WebControls.tap("nav.plans")
         stage("plans-navigation")
-        compose.onNodeWithTag("tasks.pending").assertIsSelected()
-        compose.onNodeWithTag("tasks.upcoming").assertDoesNotExist()
-        compose.onNodeWithTag("tasks.completed").assertIsDisplayed()
-        compose.onNodeWithTag("task.new").assertIsDisplayed()
-        for (title in listOf("QA overdue", "QA future", "QA undated")) {
-            compose.onNodeWithTag("tasks.list").performScrollToNode(hasText(title))
-            compose.onNodeWithText(title).assertIsDisplayed()
-        }
-        compose.onNodeWithText("QA completed").assertDoesNotExist()
+        WebControls.check("//*[@id='plans.taskFilter' and count(.//*[@role='radio'])=2 and (.//*[@role='radio'])[1]/@aria-checked='true']")
+        WebControls.expect("task.new")
+        for (title in listOf("QA overdue","QA future","QA undated"))
+            WebControls.check("//strong[text()='$title' and not(//s[text()='QA completed'])]")
         stage("pending-asserted")
-        compose.onNodeWithTag("tasks.list").performScrollToIndex(0)
+        WebControls.expect("task.new")
         compose.waitForIdle()
-        val run = InstrumentationRegistry.getArguments().getString("qaRunId")!!
+        val run = InstrumentationRegistry.getArguments().getString("qaRunId")
+            ?: java.util.UUID.randomUUID().toString().replace("-", "").uppercase()
         require(run.matches(Regex("[A-F0-9]{32}")))
         val theme = if (dark) "dark" else "light"
         File(instrumentation.targetContext.filesDir, "plans-unified-$run-$theme.png").outputStream().use {
             compose.onRoot().captureToImage().asAndroidBitmap().compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
         }
         stage("candidate-captured")
-        compose.onNodeWithTag("tasks.completed").performClick()
-        compose.onNodeWithTag("task.new").assertDoesNotExist()
-        compose.onNodeWithText("QA completed").assertIsDisplayed()
-        compose.onNodeWithText("QA overdue").assertDoesNotExist()
-        compose.onNodeWithTag("tasks.pending").performClick()
-        compose.onNodeWithText("QA future").assertExists()
+        WebControls.tab("plans.taskFilter",2)
+        WebControls.check("//s[text()='QA completed' and not(//*[@id='task.new']) and not(//strong[text()='QA overdue'])]")
+        WebControls.tab("plans.taskFilter",1)
+        WebControls.check("//strong[text()='QA future']")
         stage("completed-asserted")
     }
 }

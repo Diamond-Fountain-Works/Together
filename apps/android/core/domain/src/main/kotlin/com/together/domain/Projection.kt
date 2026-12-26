@@ -22,6 +22,8 @@ data class ChangeEvent(val operationId: String, val entityId: String, val entity
     val action: String, val before: Map<String, JsonObject>, val after: Map<String, JsonObject>, val resolution: String = "effective", val createdAt: Long = 0)
 data class ProjectedEntity(val base: SyncOperation, val fields: Map<String, JsonObject>, val deletedAt: Long? = null) {
     val id get() = base.entityId
+    // Draft.entity freezes fields. A patch or deletion produces a new projection and a fresh cache.
+    val ledger by lazy { LedgerRecord(fields) }
 }
 data class Wish(val id: String, val grantId: String, val beneficiary: String, val fulfiller: String,
     var title: String, var description: String, var status: String, var fulfilledAt: Long? = null)

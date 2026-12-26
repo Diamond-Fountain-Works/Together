@@ -2,6 +2,57 @@
   "sourceLanguage": "zh-Hans",
   "version": "1.0",
   "strings": {
+    "finance.empty.currency": {
+      "comment": "Empty State; apps/web/src/FinanceEditor.jsx",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有匹配的币种"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No matching currencies"
+          }
+        }
+      }
+    },
+    "finance.deposit.edit": {
+      "comment": "Action; apps/web/src/FinanceEditor.jsx",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "编辑存款"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit deposit"
+          }
+        }
+      }
+    },
+    "setup.slide.open": {
+      "comment": "Action; apps/web/src/main.jsx",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "滑动打开"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slide to open"
+          }
+        }
+      }
+    },
     "copy.guidance.6b5df256e07f": {
       "comment": "Guidance; 0.0.1/Sources/TogetherApp/ViewModels/ApplicationModel.swift",
       "localizations": {

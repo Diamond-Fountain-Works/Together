@@ -98,3 +98,13 @@ marker until explicit reveal. Gift buttons may join the scrolling content on a
 short landscape phone. Photos use a system source choice; originals are not
 re-encoded by the picker. New device screenshots remain candidates; a generic
 compile or source review cannot approve visual behavior.
+
+## Shared React screens on Apple and Android
+
+The welcome and role screens use the [bundled React entry](../../apps/web/README.md). Keep the warm ivory and rose palette. The single slide collapses to a pink heart, then reveals the role choices from its endpoint. Reduced motion skips the wave. This gesture advances setup only. It never grants trust, creates a pairing or confirms a financial action. Continue opens the React profile step. Keep the user's name while the system photo picker is open.
+
+The main navigation uses a vertical sidebar at 720 CSS pixels and wider. Below that width keep Home, Plans, Wishes and Finances at the bottom with Connection and Settings in the top bar. At 480 CSS pixels or less on Plans, Wishes and Finances, move these two destinations into More. Keep creation beside the page title. Use a single pending entry on Home with upcoming tasks underneath. Use flat rows with separators and disclose device identifiers on demand. Pairing confirmation always exposes the verification code and fingerprint.
+
+Use the Game Manager static field in the main workspace. Dark mode uses blue, mint and a rose heart. Light mode keeps warm ivory and rose. Reserve Afterglow for the Together wordmark. The settings globe stays in Settings. Show the gift envelope before loading private content. Keep the current page filter when opening history and require confirmation before removal.
+
+See [platform coverage and rollback](../architecture/React迁移与回退.md). Commands use local feedback. Keep the action name visible for creation and provide a 44 CSS pixel target in compact layouts. Cancel and save remain visible as editor fields scroll. The confirmation for a destructive list command names the affected record. A canceled dialog sends no command. Keep currency digits aligned and use platform CJK glyphs alongside bundled Inter. Test at 320 × 568, 375 × 667 and short landscape widths.

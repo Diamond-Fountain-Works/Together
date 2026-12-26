@@ -53,7 +53,8 @@ try:
         report['ui']={'status':'NOT RUN','reason':'Explicit --skip-ui; previous runs cannot substitute for current verification.'}
         report['visual']={'status':'NOT RUN','reason':'Current XCTest capture was not run.'}
     else:
-        run('ui',[sys.executable,'scripts/run_ui_tests.py'])
+        # Device fixtures only accept this run's isolated loopback Worker.
+        run('ui',[sys.executable,'scripts/run_ui_tests.py'],env={**os.environ, 'TOGETHER_UI_RELAY_URL':relay_origin})
         if (out/'ui.json').exists():report['ui']=json.loads((out/'ui.json').read_text())
         run('visual',[sys.executable,'scripts/compare_visuals.py'])
         if (out/'visual.json').exists():report['visual']=json.loads((out/'visual.json').read_text())

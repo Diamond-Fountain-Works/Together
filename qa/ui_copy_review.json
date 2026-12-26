@@ -1,6 +1,42 @@
 {
   "version": 2,
   "entries": {
+    "finance.empty.currency": {
+      "category": "Empty State",
+      "context": "apps/web/src/FinanceEditor.jsx",
+      "review": "review_required",
+      "reason": "Currency search returned no matches.",
+      "textSHA256": "1e7562302ec96630d45ca70aeafb20a25a12308daf581c309a7c22194eaedf9a",
+      "translationSHA256": {
+        "zh-Hans": "1e7562302ec96630d45ca70aeafb20a25a12308daf581c309a7c22194eaedf9a",
+        "en": "a37968426a038ba8814e9d66d6782e48c3564cb14b01bb83c212559f0505951e"
+      },
+      "localizationReview": "Pending bilingual review."
+    },
+    "finance.deposit.edit": {
+      "category": "Action",
+      "context": "apps/web/src/FinanceEditor.jsx",
+      "review": "review_required",
+      "reason": "Editing an existing reserve deposit.",
+      "textSHA256": "e1154a7d5213ef7a6d4948182ea44635dd9a437e4e121b978f69d8fd3ce70225",
+      "translationSHA256": {
+        "zh-Hans": "e1154a7d5213ef7a6d4948182ea44635dd9a437e4e121b978f69d8fd3ce70225",
+        "en": "21e1c94eb1d46cd42e0091494b4a6db76d9523a88ccfac50051536843e8fe54d"
+      },
+      "localizationReview": "Pending bilingual review."
+    },
+    "setup.slide.open": {
+      "category": "Action",
+      "context": "apps/web/src/main.jsx",
+      "review": "review_required",
+      "reason": "First launch slider label and keyboard action.",
+      "textSHA256": "ccf28fecca4e0adc82b15a88acbeed5c54d1175afe90ecca8e528a60fedf4b39",
+      "translationSHA256": {
+        "zh-Hans": "ccf28fecca4e0adc82b15a88acbeed5c54d1175afe90ecca8e528a60fedf4b39",
+        "en": "95dbe7ae27d43ce61158b24c00f2659a1c1fad45b5bc4334f2005ef29a86bec6"
+      },
+      "localizationReview": "Welcome slide, pending visual review."
+    },
     "copy.guidance.6b5df256e07f": {
       "category": "Guidance",
       "context": "0.0.1/Sources/TogetherApp/ViewModels/ApplicationModel.swift",

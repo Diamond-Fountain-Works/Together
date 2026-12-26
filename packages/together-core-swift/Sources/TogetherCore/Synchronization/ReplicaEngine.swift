@@ -11,7 +11,16 @@ import Combine
     @Published public private(set) var mediaProgress: [UUID: MediaProgress] = [:]
     @Published public private(set) var stagedAssets: [UUID: MediaAsset] = [:]
     @Published public private(set) var peer: PairedPeer?
-    @Published public private(set) var snapshot = DomainSnapshot()
+    @Published public private(set) var snapshot = DomainSnapshot() {
+        didSet { cachedWorkspace = nil }
+    }
+    private var cachedWorkspace: WorkspaceIndex?
+    public var workspace: WorkspaceIndex {
+        if let cachedWorkspace { return cachedWorkspace }
+        let index = WorkspaceIndex(snapshot)
+        cachedWorkspace = index
+        return index
+    }
     @Published public private(set) var operations: [SignedOperation] = []
     @Published public private(set) var changeNumber = 0
     public var onOperationsChanged: (() -> Void)?

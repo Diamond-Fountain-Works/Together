@@ -1,26 +1,22 @@
 package com.together.android.ui
 
-import androidx.compose.foundation.*
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.*
-import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.*
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.together.android.R
 import com.together.android.data.TogetherRepository
 import com.together.domain.*
 import com.together.protocol.*
+import org.json.JSONArray
+import org.json.JSONObject
 
 @Composable
-internal fun WishesPage(
+internal fun wishesPage(
     state: TogetherRepository.State,
+    onCreate: () -> Unit,
     onGrant: (ProjectedEntity) -> Unit,
     onConnect: () -> Unit,
-) {
+): WorkspacePage {
     val users = members(state)
     val grants =
         state.snapshot
@@ -29,78 +25,34 @@ internal fun WishesPage(
                 compareByDescending<ProjectedEntity> { it.fields.text("grantedOn") }
                     .thenByDescending { it.base }
             )
-    LazyColumn(
-        Modifier.fillMaxSize().padding(horizontal = 20.dp).testTag("wishes.list"),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-        contentPadding = PaddingValues(bottom = 24.dp),
-    ) {
-        if (users.size < 2)
-            item {
-                Text(stringResource(R.string.guidance_partner_needed))
-                TextButton(onClick = onConnect) { Text(stringResource(R.string.nav_connection)) }
-            }
-        if (users.size == 2)
-            items(users, key = { "direction:$it" }) { fulfiller ->
-                val beneficiary = users.single { it != fulfiller }
-                val selected = grants.filter { it.fields.id("fulfillerId") == fulfiller }
-                val total = selected.sumOf { state.snapshot.grantTotals[it.id] ?: 0 }
-                val fulfilled =
-                    state.snapshot.wishes.values.count {
-                        it.fulfiller == fulfiller && it.status == "fulfilled"
-                    }
-                OutlinedCard(Modifier.fillMaxWidth()) {
-                    Column(
-                        Modifier.padding(20.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Text(
-                            memberName(state, fulfiller) + " → " + memberName(state, beneficiary),
-                            style = MaterialTheme.typography.titleMedium,
-                        )
-                        Text(
-                            stringResource(
-                                R.string.wish_totals,
-                                total,
-                                fulfilled,
-                                total - fulfilled,
-                            ),
-                            modifier = Modifier.testTag("wishes.stats.$fulfiller"),
-                        )
-                    }
-                }
-            }
-        if (grants.isEmpty())
-            item { Text(stringResource(R.string.empty_grants), Modifier.padding(vertical = 24.dp)) }
-        items(grants, key = { it.id }) { g ->
-            OutlinedCard(
-                onClick = { onGrant(g) },
-                modifier = Modifier.fillMaxWidth().testTag("grant.${g.id}"),
-            ) {
-                Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        g.fields.text("grantedOn").orEmpty(),
-                        style = MaterialTheme.typography.labelMedium,
-                    )
-                    Text(
-                        memberName(state, g.fields.id("fulfillerId")!!) +
-                            " → " +
-                            memberName(state, g.fields.id("beneficiaryId")!!),
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                    Text(stringResource(R.string.grant_added, g.fields.number("quantity") ?: 0))
-                    Text(
-                        stringResource(
-                            R.string.wish_totals,
-                            state.snapshot.grantTotals[g.id] ?: 0,
-                            state.snapshot.wishes.values.count {
-                                it.grantId == g.id && it.status == "fulfilled"
-                            },
-                            state.snapshot.remaining(g.id),
-                        )
-                    )
-                    g.fields.text("notes")?.takeIf { it.isNotBlank() }?.let { Text(it) }
-                }
-            }
+    val fulfilled = state.snapshot.wishes.values.filter { it.status == "fulfilled" }
+    val counts = fulfilled.groupingBy { it.grantId }.eachCount()
+    val directions = JSONArray()
+    if (users.size == 2) for (left in users) {
+        val right = users.single { it != left }
+        val total = grants.filter { it.fields.id("fulfillerId") == left }.sumOf { state.snapshot.grantTotals[it.id] ?: 0L }
+        val completed = fulfilled.count { it.fulfiller == left }
+        directions.put(JSONObject().put("title", memberName(state, left) + " → " + memberName(state, right))
+            .put("total", total.toString()).put("fulfilled", completed.toString()).put("remaining", (total - completed).toString()))
+    }
+    val rows = JSONArray()
+    for (g in grants) {
+        val total = state.snapshot.grantTotals[g.id] ?: 0L
+        val completed = counts[g.id] ?: 0
+        val names = memberName(state, g.fields.id("fulfillerId")!!) + " → " + memberName(state, g.fields.id("beneficiaryId")!!)
+        rows.put(JSONObject().put("id", g.id).put("date", g.fields.text("grantedOn").orEmpty())
+            .put("title", stringResource(R.string.grant_added, g.fields.number("quantity") ?: 0))
+            .put("names", names).put("notes", g.fields.text("notes").orEmpty())
+            .put("balance", stringResource(R.string.wish_totals, total, completed, total - completed)))
+    }
+    val page = JSONObject().put("kind", "wishes").put("paired", users.size >= 2)
+        .put("create", state.canWrite && users.size == 2)
+        .put("directions", directions).put("rows", rows).put("conflicts", JSONArray())
+    return WorkspacePage(page) { command ->
+        when (command.optString("action")) {
+            "create" -> if (state.canWrite && users.size == 2) onCreate()
+            "connect" -> onConnect()
+            "grant" -> grants.firstOrNull { it.id == command.optString("value") }?.let(onGrant)
         }
     }
 }
@@ -113,221 +65,108 @@ internal fun GrantForm(
     onError: (String) -> Unit,
 ) {
     val users = members(state)
-    var fulfiller by rememberSaveable { mutableStateOf(state.descriptor!!.userId) }
-    var count by rememberSaveable { mutableStateOf("") }
-    var day by rememberSaveable {
-        mutableStateOf(
-            dayKey(
-                state.now,
-                state.authorization?.archive?.genesis?.body?.sharedTimeZoneIdentifier ?: "Etc/UTC",
-            )
-        )
-    }
-    var notes by rememberSaveable { mutableStateOf("") }
-    FormSheet(
-        R.string.action_add_wishes,
-        onClose,
-        "wish.grant.editor",
-        onSave = {
-            val beneficiary = users.single { it != fulfiller }
-            repository.execute {
-                listOf(grant(fulfiller, beneficiary, count.toLong(), CivilDate.parse(day), notes))
-            }
-        },
-        onError = onError,
-        enabled = users.size == 2 && count.toLongOrNull() in 1..10000L,
-    ) {
-        Choice(
-            R.string.label_fulfiller,
-            fulfiller,
-            users.map { it to memberName(state, it) },
-            { fulfiller = it },
-        )
-        Input(count, { count = it }, R.string.label_quantity, "grant.quantity")
-        DateField(day, { day = it })
-        Input(notes, { notes = it }, R.string.label_notes, lines = 3)
+    val zone = state.authorization?.archive?.genesis?.body?.sharedTimeZoneIdentifier ?: "Etc/UTC"
+    val values = JSONObject().put("assigned", state.descriptor?.userId.orEmpty()).put("quantity", "")
+        .put("date", dayKey(state.now, zone)).put("notes", "")
+    val page = planPage(state, "grant", values).put("quantityLimit", 10000)
+        .put("readOnly", !state.canWrite || users.size != 2)
+    PlanSheet(page, "wish.grant.editor", onClose, onError) { action, data ->
+        if (action != "save") return@PlanSheet
+        val giver = data.getString("assigned")
+        repository.execute {
+            listOf(grant(giver, users.single { it != giver }, data.getString("quantity").toLong(),
+                CivilDate.parse(data.getString("date")), data.getString("notes")))
+        }
     }
 }
 
 @Composable
 internal fun GrantDetail(
-    grantId: String,
-    state: TogetherRepository.State,
-    repository: TogetherRepository,
-    onClose: () -> Unit,
-    onError: (String) -> Unit,
-    perform: (suspend () -> Unit) -> Unit,
+    grantId: String, state: TogetherRepository.State, repository: TogetherRepository,
+    onClose: () -> Unit, onError: (String) -> Unit,
 ) {
-    val grant = state.snapshot.entities[grantId] ?: return
-    val actor = state.descriptor!!.userId
-    var mode by rememberSaveable { mutableStateOf("detail") }
-    var wishId by rememberSaveable { mutableStateOf<String?>(null) }
-    var title by rememberSaveable { mutableStateOf("") }
-    var details by rememberSaveable { mutableStateOf("") }
-    var delta by rememberSaveable { mutableStateOf("") }
-    var baseline by remember { mutableStateOf<Wish?>(null) }
-    val save: (suspend () -> Unit)? =
-        when (mode) {
-            "wish" -> {
-                {
-                    repository.execute { listOf(wish(grantId, title, details, wishId, baseline)) }
-                    mode = "detail"
-                }
-            }
-            "adjust" -> {
-                {
-                    repository.execute { listOf(adjustment(grantId, delta.toLong(), details)) }
-                    mode = "detail"
-                }
-            }
-            else -> null
-        }
-    // Internal editor replaces detail content, never stacks another business modal.
-    FormSheet(
-        if (mode == "wish") R.string.action_new_wish
-        else if (mode == "adjust") R.string.action_adjust_quota else R.string.label_grant_history,
-        onClose,
-        "wish.detail",
-        onSave = save?.let { action -> { action() } },
-        onError = onError,
-        enabled = state.canWrite,
-    ) {
-        if (mode == "wish") {
-            Input(title, { title = it }, R.string.label_title, "wish.title")
-            Input(details, { details = it }, R.string.label_details, lines = 3)
-        } else if (mode == "adjust") {
-            Input(delta, { delta = it }, R.string.label_adjustment)
-            Input(details, { details = it }, R.string.label_reason, lines = 3)
-        } else {
-            Text(grant.fields.text("grantedOn").orEmpty())
-            Text(stringResource(R.string.grant_remaining, state.snapshot.remaining(grantId)))
-            if (grant.fields.id("beneficiaryId") == actor)
-                Button(
-                    onClick = {
-                        mode = "wish"
-                        wishId = null
-                        baseline = null
-                        title = ""
-                        details = ""
-                    },
-                    enabled = state.canWrite,
-                    modifier = Modifier.testTag("wish.new"),
-                ) {
-                    Text(stringResource(R.string.action_new_wish))
-                }
-            if (grant.base.actorId == actor)
-                TextButton(
-                    onClick = {
-                        mode = "adjust"
-                        delta = ""
-                        details = ""
-                    },
-                    enabled = state.canWrite,
-                ) {
-                    Text(stringResource(R.string.action_adjust_quota))
-                }
-            state.snapshot.wishes.values
-                .filter { it.grantId == grantId }
-                .forEach { wish ->
-                    OutlinedCard(Modifier.fillMaxWidth()) {
-                        Column(
-                            Modifier.padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Text(wish.title, style = MaterialTheme.typography.titleMedium)
-                            if (wish.description.isNotBlank()) Text(wish.description)
-                            Text(
-                                stringResource(
-                                    when (wish.status) {
-                                        "fulfilled" -> R.string.status_wish_fulfilled
-                                        "completionRequested" -> R.string.status_wish_requested
-                                        "conflict" -> R.string.status_conflict
-                                        else -> R.string.status_wish_open
-                                    }
-                                )
-                            )
-                            if (wish.status != "conflict" && wish.status != "fulfilled") {
-                                if (actor == wish.beneficiary)
-                                    TextButton(
-                                        onClick = {
-                                            mode = "wish"
-                                            wishId = wish.id
-                                            baseline = wish.copy()
-                                            title = wish.title
-                                            details = wish.description
-                                        }
-                                    ) {
-                                        Text(stringResource(R.string.action_edit))
-                                    }
-                                if (actor == wish.fulfiller && wish.status == "open")
-                                    Button(
-                                        onClick = {
-                                            perform {
-                                                repository.execute {
-                                                    listOf(
-                                                        wishAction(wish.id, "requestFulfillment")
-                                                    )
-                                                }
-                                            }
-                                        },
-                                        modifier = Modifier.testTag("wish.request.${wish.id}"),
-                                    ) {
-                                        Text(stringResource(R.string.action_request_fulfillment))
-                                    }
-                                if (
-                                    actor == wish.beneficiary &&
-                                        wish.status == "completionRequested"
-                                )
-                                    Row {
-                                        Button(
-                                            onClick = {
-                                                perform {
-                                                    repository.execute {
-                                                        listOf(
-                                                            wishAction(
-                                                                wish.id,
-                                                                "confirmFulfillment",
-                                                            )
-                                                        )
-                                                    }
-                                                }
-                                            },
-                                            modifier = Modifier.testTag("wish.confirm.${wish.id}"),
-                                        ) {
-                                            Text(
-                                                stringResource(R.string.action_confirm_fulfillment)
-                                            )
-                                        }
-                                        TextButton(
-                                            onClick = {
-                                                perform {
-                                                    repository.execute {
-                                                        listOf(
-                                                            wishAction(wish.id, "rejectFulfillment")
-                                                        )
-                                                    }
-                                                }
-                                            }
-                                        ) {
-                                            Text(stringResource(R.string.action_reject_fulfillment))
-                                        }
-                                    }
-                            }
-                        }
+    val grant = state.snapshot.entities[grantId]
+    val actor = state.descriptor?.userId
+    if (grant == null || grant.deletedAt != null || actor == null) {
+        FormSheet(R.string.error_record_changed, onClose) {}
+        return
+    }
+    var mode by rememberSaveable(grantId) { mutableStateOf("detail") }
+    var wishId by rememberSaveable(grantId) { mutableStateOf<String?>(null) }
+    val canAdd = state.canWrite && grant.fields.id("beneficiaryId") == actor
+    val canAdjust = state.canWrite && grant.base.actorId == actor
+    val wishes = state.snapshot.wishes.values.filter { it.grantId == grantId }
+    val available = (state.snapshot.grantTotals[grantId] ?: 0) > wishes.count { it.status != "conflict" }
+    if (mode != "detail") {
+        val baseline = remember(wishId) { wishes.find { it.id == wishId }?.copy() }
+        val values = JSONObject().put("title", baseline?.title.orEmpty())
+            .put("notes", baseline?.description.orEmpty()).put("quantity", "")
+        val page = planPage(state, mode, values).put("quantityLimit", 10000)
+        if (wishId != null) page.put("editorTitle", stringResource(R.string.action_edit))
+            .put("saveLabel", stringResource(R.string.action_save))
+        PlanSheet(page, "wish.$mode", { mode = "detail" }, onError) { action, data ->
+            if (action != "save") return@PlanSheet
+            val notes = data.getString("notes")
+            repository.execute {
+                if (mode == "adjust") listOf(adjustment(grantId, data.getString("quantity").toLong(), notes))
+                else {
+                    if (wishId != null) {
+                        val current = snapshot.wishes[wishId]
+                        requireProtocol(baseline != null && current?.grantId == grantId &&
+                            current.status in setOf("open", "completionRequested"), "MISSING_RECORD")
                     }
+                    listOf(wish(grantId, data.getString("title"), notes, wishId, baseline))
                 }
-            state.snapshot
-                .of("grantAdjustment")
-                .filter { it.fields.id("grantId") == grantId }
-                .forEach { a ->
-                    Text(
-                        (a.fields.number("delta") ?: 0).toString() +
-                            " · " +
-                            a.fields.text("notes").orEmpty()
-                    )
-                    if (a.fields.bool("effective") != true)
-                        Text(stringResource(R.string.status_conflict))
-                }
+            }
+        }
+        return
+    }
+    val rows = JSONArray()
+    val edits = mutableSetOf<String>()
+    val commands = mutableMapOf<Pair<String, String>, String>()
+    for (w in wishes) {
+        val edit = canAdd && w.status in setOf("open", "completionRequested")
+        if (edit) edits.add(w.id)
+        val action = when {
+            state.canWrite && w.fulfiller == actor && w.status == "open" -> {
+                commands["request" to w.id] = "requestFulfillment"
+                "request"
+            }
+            edit && w.status == "completionRequested" -> {
+                commands["confirm" to w.id] = "confirmFulfillment"
+                commands["reject" to w.id] = "rejectFulfillment"
+                "review"
+            }
+            else -> ""
+        }
+        val status = when (w.status) {
+            "fulfilled" -> R.string.status_wish_fulfilled
+            "completionRequested" -> R.string.status_wish_requested
+            "conflict" -> R.string.status_conflict
+            else -> R.string.status_wish_open
+        }
+        rows.put(JSONObject().put("title", w.title).put("notes", w.description).put("id", w.id)
+            .put("status", stringResource(status)).put("action", action).put("edit", edit))
+    }
+    val adjustments = JSONArray()
+    for (a in state.snapshot.of("grantAdjustment").filter { it.fields.id("grantId") == grantId }) {
+        val suffix = if (a.fields.bool("effective") == true) "" else " · " + stringResource(R.string.status_conflict)
+        adjustments.put((a.fields.number("delta") ?: 0).toString() + " · " + a.fields.text("notes").orEmpty() + suffix)
+    }
+    val page = JSONObject().put("kind", "grantDetail").put("adjust", canAdjust).put("add", canAdd && available)
+        .put("date", grant.fields.text("grantedOn").orEmpty()).put("notes", grant.fields.text("notes").orEmpty())
+        .put("title", stringResource(R.string.grant_added, grant.fields.number("quantity") ?: 0))
+        .put("balance", stringResource(R.string.grant_remaining, state.snapshot.remaining(grantId)))
+        .put("wishes", rows).put("adjustments", adjustments).put("readOnly", !state.canWrite)
+    PlanSheet(page, "wish.detail", onClose, onError) { action, data ->
+        val id = data.optString("value")
+        when (action) {
+            "wish" -> if (canAdd && available) { wishId = null; mode = "wish" }
+            "edit" -> if (id in edits) { wishId = id; mode = "wish" }
+            "adjust" -> if (canAdjust) { wishId = null; mode = "adjust" }
+            else -> commands[action to id]?.let { command ->
+                repository.execute { listOf(wishAction(id, command)) }
+            }
         }
     }
 }

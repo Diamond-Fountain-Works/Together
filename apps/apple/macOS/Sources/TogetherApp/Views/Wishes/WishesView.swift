@@ -1,107 +1,62 @@
 import SwiftUI
 import TogetherCore
 
-struct WishesView: View {
-    @ObservedObject var model: ApplicationModel
-    @TogetherMotionPreference private var reduceMotion
-    private var grants: [WishGrant] {
-        model.engine.snapshot.grants.values.sorted {
-            $0.grantedOn == $1.grantedOn ? ($0.createdAt == $1.createdAt ? $0.id.uuidString < $1.id.uuidString : $0.createdAt > $1.createdAt) : $0.grantedOn > $1.grantedOn
-        }
-    }
-    private var days: [String] { Array(Set(grants.map { $0.grantedOn.iso })).sorted(by: >) }
+@MainActor struct WishesView {
+    let model: ApplicationModel
+    private var index: WorkspaceIndex { model.engine.workspace }
 
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
-                if model.engine.context.peer == nil {
-                    TogetherEmptyState {
-                        Label(Copy.text("plans.empty.unpairedWishes"), systemImage: TogetherSymbols.name("link"))
-                    } actions: {
-                        Button(Copy.text("nav.connection")) { model.section = .connection }
-                    }.frame(minHeight: 230).accessibilityIdentifier("plans.wishes.unpaired")
-                } else {
-                    TogetherAdaptiveStack(spacing: 14) {
-                        ForEach(model.engine.sharedSpace.memberIds, id: \.self) { fulfiller in
-                            if let beneficiary = model.engine.sharedSpace.memberIds.first(where: { $0 != fulfiller }) {
-                                directionCard(fulfiller: fulfiller, beneficiary: beneficiary)
-                            }
-                        }
-                    }
-                }
-                if model.engine.context.peer != nil {
-                    Text(Copy.text("copy.status.47ada653c100")).font(.headline)
-                    if grants.isEmpty {
-                        Text(Copy.text("copy.empty_state.2dfc21ff5af0")).foregroundColor(.secondary)
-                    }
-                }
-                LazyVStack(alignment: .leading, spacing: 20) {
-                    ForEach(days, id: \.self) { day in
-                        VStack(alignment: .leading, spacing: 10) {
-                            Text(day).font(.subheadline.weight(.medium)).foregroundColor(.secondary)
-                            ForEach(grants.filter { $0.grantedOn.iso == day }) { grant in
-                                grantRow(grant)
-                            }
-                        }.id(day)
-                    }
-                }.togetherScrollTargetLayout().togetherAnimation(TogetherTheme.quickMotion(reduceMotion), value: grants.map(\.id))
-                if !model.engine.snapshot.conflicts.isEmpty {
-                    TogetherCard {
-                        VStack(alignment: .leading, spacing: 10) {
-                            Label(Copy.text("copy.status.b29a53070d95"), systemImage: TogetherSymbols.name("exclamationmark.triangle")).foregroundColor(.orange)
-                            ForEach(model.engine.snapshot.conflicts) { conflict in Text(Copy.domainMessage(conflict.reason)).font(.caption) }
-                        }
-                    }
-                }
-            }.togetherHorizontalPadding(30).padding(.bottom, 30)
-        }.togetherScrollPosition(id: $model.grantScrollAnchor, anchor: .top)
+    private struct Page: Encodable {
+        let kind = "wishes"
+        let heading = Copy.text("nav.wishes")
+        let paired: Bool
+        let directions, rows: [[String: String]]
+        let conflicts: [String]
+        let anchor: String?
     }
-    private func directionCard(fulfiller: UUID, beneficiary: UUID) -> some View {
-        let direction = grants.filter { $0.fulfillerId == fulfiller && $0.beneficiaryId == beneficiary }
-        let total = direction.reduce(0) { $0 + model.engine.snapshot.balance(for: $1.id).total }
-        let fulfilled = direction.reduce(0) { $0 + model.engine.snapshot.balance(for: $1.id).fulfilled }
-        let left = model.engine.snapshot.profiles[fulfiller], right = model.engine.snapshot.profiles[beneficiary]
-        return TogetherCard {
-            VStack(alignment: .leading, spacing: 16) {
-                Text(Copy.format("copy.guidance.3e122095ba88", left?.role.displayName ?? model.name(fulfiller), right?.role.displayName ?? model.name(beneficiary))).font(.headline)
-                Text(Copy.format("copy.guidance.3e122095ba88", model.name(fulfiller), model.name(beneficiary))).font(.caption).foregroundColor(.secondary)
-                TogetherAccessibleStack(spacing: 12) {
-                    statistic(Copy.text("status.grant.total"), total)
-                    statistic(Copy.text("status.grant.fulfilled"), fulfilled)
-                    statistic(Copy.text("status.grant.remaining"), total - fulfilled)
-                }
+
+    var screen: TogetherWebView {
+        let members = model.engine.sharedSpace.memberIds
+        let paired = model.engine.context.peer != nil
+        let directions = paired ? members.compactMap { left in
+            members.first { $0 != left }.map { direction(left, $0) }
+        } : []
+        let rows = index.grants.map { grant in
+            let balance = index.balance(for: grant.id)
+            return ["id": grant.id.uuidString, "date": grant.grantedOn.iso,
+                    "title": Copy.format("plans.grant.quantity", String(grant.quantity)),
+                    "names": names(grant.fulfillerId, grant.beneficiaryId),
+                    "balance": Copy.format("plans.grant.balance", String(balance.fulfilled), String(balance.remaining))]
+        }
+        let page = Page(paired: paired, directions: directions, rows: rows,
+            conflicts: model.engine.snapshot.conflicts.map { Copy.domainMessage($0.reason) }, anchor: model.grantScrollAnchor)
+        return TogetherWebView(page: page) { command in
+            guard model.sheet == nil else { return }
+            switch command["action"] {
+            case "create" where model.engine.context.peer != nil: model.show(.grant)
+            case "connect": model.section = .connection
+            case "grant":
+                guard let id = UUID(uuidString: command["value"] ?? ""), let grant = model.engine.snapshot.grants[id] else { return }
+                model.grantScrollAnchor = grant.grantedOn.iso
+                model.show(.grantDetail(id))
+            default: break
             }
         }
     }
-    private func grantRow(_ grant: WishGrant) -> some View {
-        let balance = model.engine.snapshot.balance(for: grant.id)
-        return Button { model.show(.grantDetail(grant.id)) } label: {
-            TogetherCard {
-                TogetherAdaptiveStack(spacing: 12, desktop: .init(spacing: 16)) {
-                    VStack(alignment: .leading, spacing: 7) {
-                        Text(Copy.format("plans.grant.quantity", String(grant.quantity))).font(.headline).foregroundColor(.primary)
-                        Text(Copy.format("copy.guidance.3e122095ba88", model.name(grant.fulfillerId), model.name(grant.beneficiaryId))).font(.callout).foregroundColor(.secondary)
-                    }
-                    #if os(macOS)
-                    Spacer()
-                    #endif
-                    #if os(macOS)
-                    Text(Copy.format("plans.grant.balance", String(balance.fulfilled), String(balance.remaining))).font(.caption).foregroundColor(.secondary)
-                    Image(systemName: TogetherSymbols.name("chevron.right")).font(.caption).foregroundColor(Color.secondary.opacity(0.65))
-                    #else
-                    HStack {
-                        Text(Copy.format("plans.grant.balance", String(balance.fulfilled), String(balance.remaining))).font(.caption).foregroundColor(.secondary)
-                        Image(systemName: TogetherSymbols.name("chevron.right")).font(.caption).foregroundColor(Color.secondary.opacity(0.65))
-                    }
-                    #endif
-                }
-            }
-        }.buttonStyle(.plain).accessibilityIdentifier("wish.grant.open." + grant.id.uuidString)
+
+    private func names(_ left: UUID, _ right: UUID) -> String {
+        Copy.format("copy.guidance.3e122095ba88", model.name(left), model.name(right))
     }
-    private func statistic(_ title: String, _ value: Int) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(title).font(.caption).foregroundColor(.secondary)
-            Text(Copy.format("copy.status.ee17b0047b75", String(value))).font(.title2.weight(.semibold).monospacedDigit())
-        }.frame(maxWidth: .infinity, alignment: .leading)
+
+    private func direction(_ left: UUID, _ right: UUID) -> [String: String] {
+        var total = 0, fulfilled = 0
+        for grant in index.grants where grant.fulfillerId == left && grant.beneficiaryId == right {
+            let balance = index.balance(for: grant.id)
+            total += balance.total
+            fulfilled += balance.fulfilled
+        }
+        func role(_ id: UUID) -> String { model.engine.snapshot.profiles[id]?.role.displayName ?? model.name(id) }
+        func count(_ n: Int) -> String { Copy.format("copy.status.ee17b0047b75", String(n)) }
+        return ["title": Copy.format("copy.guidance.3e122095ba88", role(left), role(right)),
+                "names": names(left, right), "total": count(total), "fulfilled": count(fulfilled), "remaining": count(total - fulfilled)]
     }
 }

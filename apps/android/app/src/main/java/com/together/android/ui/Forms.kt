@@ -1,12 +1,9 @@
 package com.together.android.ui
 
 import androidx.compose.foundation.*
-import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -16,9 +13,11 @@ import androidx.compose.ui.window.DialogProperties
 import com.together.android.R
 import com.together.domain.*
 import com.together.protocol.*
-import java.time.*
 import kotlinx.coroutines.*
-import kotlinx.serialization.json.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.together.android.data.TogetherRepository
+import org.json.JSONObject
+import org.json.JSONArray
 
 @Composable
 internal fun FormSheet(
@@ -77,10 +76,7 @@ internal fun FormSheet(
                     if (onSave != null)
                         Button(
                             enabled = enabled && !busy,
-                            modifier =
-                                Modifier.testTag(
-                                    if (tag == "task.editor") "task.save" else "sheet.save"
-                                ),
+                            modifier = Modifier.testTag("sheet.save"),
                             onClick = {
                                 if (!busy) {
                                     busy = true
@@ -131,245 +127,69 @@ internal fun Input(
 }
 
 @Composable
-internal fun Choice(
-    label: Int,
-    value: String,
-    options: List<Pair<String, String>>,
-    onChange: (String) -> Unit,
-    tag: String = "choice",
-) {
-    var expanded by remember { mutableStateOf(false) }
-    Column {
-        Text(stringResource(label), style = MaterialTheme.typography.labelMedium)
-        Box {
-            OutlinedButton(
-                onClick = { expanded = true },
-                modifier = Modifier.fillMaxWidth().testTag(tag),
-            ) {
-                Text(
-                    options.firstOrNull { it.first == value }?.second
-                        ?: stringResource(R.string.label_none)
-                )
-            }
-            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                options.forEach { (id, text) ->
-                    DropdownMenuItem(
-                        text = { Text(text) },
-                        onClick = {
-                            onChange(id)
-                            expanded = false
-                        },
-                    )
-                }
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-internal fun DateField(
-    value: String,
-    onChange: (String) -> Unit,
-    label: Int = R.string.label_date,
-    nullable: Boolean = false,
-) {
-    var choosing by remember { mutableStateOf(false) }
-    Column {
-        Text(stringResource(label), style = MaterialTheme.typography.labelMedium)
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            OutlinedButton(onClick = { choosing = true }) {
-                Text(value.ifBlank { stringResource(R.string.label_none) })
-            }
-            if (nullable && value.isNotBlank())
-                TextButton(onClick = { onChange("") }) {
-                    Text(stringResource(R.string.action_clear))
-                }
-        }
-    }
-    if (choosing) {
-        val selected =
-            runCatching {
-                    LocalDate.parse(value).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
-                }
-                .getOrNull()
-        val state =
-            rememberDatePickerState(initialSelectedDateMillis = selected, yearRange = 1900..3000)
-        DatePickerDialog(
-            onDismissRequest = { choosing = false },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        state.selectedDateMillis?.let {
-                            onChange(
-                                Instant.ofEpochMilli(it)
-                                    .atZone(ZoneOffset.UTC)
-                                    .toLocalDate()
-                                    .toString()
-                            )
-                        }
-                        choosing = false
-                    }
-                ) {
-                    Text(stringResource(R.string.action_save))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { choosing = false }) {
-                    Text(stringResource(R.string.action_cancel))
-                }
-            },
-        ) {
-            DatePicker(state = state)
+internal fun WebSheet(page: JSONObject, tag: String, onClose: () -> Unit,
+                      nativeContent: (@Composable () -> Unit)? = null,
+                      receive: (String) -> Unit) {
+    // Dialog installs the activity's configuration. Keep the selected app language.
+    val language = workspaceLanguage()
+    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(shape = MaterialTheme.shapes.large, modifier = Modifier.widthIn(max = 660.dp)
+            .fillMaxWidth(.96f).fillMaxHeight(.92f).imePadding().testTag(tag)) {
+            if (nativeContent == null) TogetherWebView(page, language, receive) else nativeContent()
         }
     }
 }
 
 @Composable
-internal fun DayWheel(day: Int, onChange: (Int) -> Unit) {
-    val state = rememberLazyListState(initialFirstVisibleItemIndex = maxOf(day - 2, 0))
-    Column {
-        Text(stringResource(R.string.label_month_day), style = MaterialTheme.typography.labelMedium)
-        LazyRow(
-            state = state,
-            flingBehavior = rememberSnapFlingBehavior(state),
-            modifier = Modifier.fillMaxWidth().height(60.dp).testTag("day.wheel"),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            items(31) { index ->
-                val value = index + 1
-                FilterChip(
-                    selected = value == day,
-                    onClick = { onChange(value) },
-                    label = { Text(value.toString()) },
-                )
+internal fun planPage(state: TogetherRepository.State, type: String, values: JSONObject): JSONObject {
+    val people = JSONArray()
+    for (id in members(state)) people.put(JSONObject().put("value", id).put("label", memberName(state, id)))
+    return JSONObject().put("kind", "editor").put("type", type).put("members", people)
+        .put("restoreDraft", true).put("values", values).put("readOnly", !state.canWrite)
+}
+
+// A distinct session per editor prevents messages left in an old WebView queue from saving a new form.
+private class PlanSession {
+    val token = uid()
+    var busy = false
+    var closed = false
+    fun cancel(close: () -> Unit) {
+        if (!busy && !closed) { closed = true; close() }
+    }
+}
+
+@Composable
+internal fun PlanSheet(page: JSONObject, tag: String, close: () -> Unit, error: (String) -> Unit,
+                       nativeContent: (@Composable () -> Unit)? = null,
+                       act: suspend (String, JSONObject) -> Unit) = key(tag) {
+    val scope = rememberCoroutineScope()
+    val session = remember { PlanSession() }
+    val draft = rememberSaveable { mutableStateOf<String?>(null) }
+    val restored = remember { draft.value?.let { JSONObject(it) } }
+    if (restored != null) page.put("values", restored)
+    val cancel = { if (!page.optBoolean("initial")) session.cancel(close) }
+    WebSheet(page.put("token", session.token), tag, cancel, nativeContent) { raw ->
+        val data = runCatching { JSONObject(raw) }.getOrNull() ?: return@WebSheet
+        if (session.busy || session.closed || data.optString("token") != session.token) return@WebSheet
+        when (val action = data.optString("action")) {
+            "cancel", "close" -> cancel()
+            "draft" -> draft.value = data.optJSONObject("fields")?.toString()
+            else -> if (!page.optBoolean("readOnly")) {
+                session.busy = true
+                scope.launch {
+                    try {
+                        act(action, data)
+                        if (action == "save") { session.closed = true; close() }
+                    } catch (e: Exception) {
+                        if (e is CancellationException) throw e
+                        error((e as? ProtocolException)?.code ?: "LOCAL_OPERATION_FAILED")
+                    } finally { session.busy = false }
+                }
             }
         }
     }
 }
 
-@Composable
-internal fun CurrencyWheel(currency: String, onChange: (String) -> Unit) {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
-    val names =
-        mapOf(
-            "CNY" to R.string.currency_cny,
-            "USD" to R.string.currency_usd,
-            "EUR" to R.string.currency_eur,
-            "JPY" to R.string.currency_jpy,
-            "GBP" to R.string.currency_gbp,
-            "HKD" to R.string.currency_hkd,
-            "KRW" to R.string.currency_krw,
-            "SGD" to R.string.currency_sgd,
-        )
-    val labels =
-        Money.currencies.mapValues { (code, info) ->
-            info.getValue("symbol").jsonPrimitive.content +
-                " " +
-                code +
-                " — " +
-                (names[code]?.let { context.getString(it) }
-                    ?: runCatching {
-                        val name = java.util.Currency.getInstance(code)
-                            .getDisplayName(locale)
-                        if (locale.language == "zh" &&
-                            name.none { it in '\u4e00'..'\u9fff' }) code else name
-                    }.getOrElse {
-                        if (locale.language == "zh") code
-                        else info.getValue("name").jsonPrimitive.content
-                    })
-        }
-    var expanded by remember { mutableStateOf(false) }
-    var search by rememberSaveable { mutableStateOf("") }
-    OutlinedButton(onClick = { expanded = true }, modifier = Modifier.testTag("currency.open")) {
-        Text(labels[currency].orEmpty())
-    }
-    if (expanded)
-        FormSheet(R.string.label_currency, onClose = { expanded = false }, tag = "currency.sheet") {
-            Input(search, { search = it }, R.string.action_search, "currency.search")
-            val common = listOf("CNY", "USD", "EUR", "JPY", "GBP", "HKD", "KRW", "SGD")
-            val codes =
-                (common + Money.precisions.keys.sorted()).distinct().filter {
-                    search.isBlank() ||
-                        it.contains(search, true) ||
-                        labels[it].orEmpty().contains(search, true)
-                }
-            val state = rememberLazyListState()
-            LazyColumn(
-                state = state,
-                flingBehavior = rememberSnapFlingBehavior(state),
-                modifier = Modifier.fillMaxWidth().height(300.dp).testTag("currency.wheel"),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                items(codes, key = { it }) { code ->
-                    TextButton(
-                        onClick = {
-                            onChange(code)
-                            expanded = false
-                        },
-                        modifier = Modifier.fillMaxWidth().height(48.dp).testTag("currency.$code"),
-                    ) {
-                        Text(
-                            labels[code].orEmpty(),
-                            style =
-                                if (code == currency) MaterialTheme.typography.titleLarge
-                                else MaterialTheme.typography.bodyLarge,
-                        )
-                    }
-                }
-            }
-        }
-}
-
-internal class AmountDraft(amount: Amount? = null) {
-    var currency by mutableStateOf(amount?.currencyCode ?: "CNY")
-    var original by
-        mutableStateOf(amount?.let { Money.string(it.originalMinor, it.currencyCode) } ?: "")
-    var cny by mutableStateOf(amount?.let { Money.string(it.finalCNYMinor) } ?: "")
-    var rate by
-        mutableStateOf(
-            amount?.exchangeRate?.get("cnyPerOriginalUnit")?.jsonPrimitive?.content ?: ""
-        )
-    var source by mutableStateOf(amount?.exchangeRate?.get("source")?.jsonPrimitive?.content ?: "")
-    var quoteDate by
-        mutableStateOf(
-            amount?.exchangeRate?.get("quotedOn")?.let(CivilDate::from)?.iso
-                ?: LocalDate.now().toString()
-        )
-
-    fun amount(): Amount {
-        val r =
-            if (rate.isBlank()) null
-            else
-                kotlinx.serialization.json.buildJsonObject {
-                    put("cnyPerOriginalUnit", kotlinx.serialization.json.JsonPrimitive(rate))
-                    put("source", kotlinx.serialization.json.JsonPrimitive(source))
-                    put("quotedOn", CivilDate.parse(quoteDate).json())
-                }
-        return Amount.create(original, currency, cny.ifBlank { null }, r)
-    }
-}
-
-@Composable
-internal fun AmountFields(d: AmountDraft) {
-    CurrencyWheel(d.currency) {
-        if (it != d.currency) {
-            d.currency = it
-            d.original = ""
-            d.cny = ""
-            d.rate = ""
-            d.source = ""
-        }
-    }
-    Input(d.original, { d.original = it }, R.string.label_original_amount, "amount.original")
-    if (d.currency != "CNY") {
-        Input(d.cny, { d.cny = it }, R.string.label_final_cny, "amount.cny")
-        Input(d.rate, { d.rate = it }, R.string.label_exchange_rate, "amount.rate")
-        Input(d.source, { d.source = it }, R.string.label_rate_source)
-        DateField(d.quoteDate, { d.quoteDate = it }, R.string.label_rate_date)
-    }
-    runCatching { d.amount() }
-        .getOrNull()
-        ?.let { Text(cnyDisplay(it.finalCNYMinor), style = MaterialTheme.typography.titleLarge) }
-}
+internal fun displayDateTime(millis: Long): String =
+    java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT)
+        .format(java.util.Date(millis))

@@ -6,9 +6,9 @@ struct GiftRevealView: View {
     let giftIds: [UUID]
     var automatic: Bool = false
     @State private var index = 0
-    @State private var opened = false
+    @State private var openedID: UUID?
+    private var opened: Bool { openedID != nil && openedID == gift?.id }
     @TogetherMotionPreference private var reduceMotion
-    @Namespace private var envelope
     private var gifts: [DailyLoveGift] {
         giftIds.compactMap { model.engine.snapshot.gifts[$0] }.filter {
             $0.deletedAt == nil && $0.isEffective && model.engine.giftReady($0) && ($0.senderId == model.engine.identity.descriptor.userId || model.engine.validReceivedGift($0))
@@ -17,38 +17,41 @@ struct GiftRevealView: View {
     private var gift: DailyLoveGift? { gifts.indices.contains(index) ? gifts[index] : gifts.first }
     var body: some View {
         VStack(spacing: 0) {
-            HStack {
-                Text(gifts.count > 1 ? Copy.format("copy.emotional.07940efad8c3", String(describing: gifts.count)) : Copy.text("copy.emotional.c35685beea5a")).font(.caption).foregroundColor(.secondary)
-                Spacer(); TogetherIconButton(Copy.text("copy.action.3fd47edce45b"), systemImage: TogetherSymbols.name("xmark")) { close() }.labelStyle(.iconOnly).togetherTouchTarget().buttonStyle(.plain).keyboardShortcut(.cancelAction).accessibilityIdentifier("gift.close")
-            }.togetherPadding(24)
-            if let gift {
+            let title = gifts.count > 1 ? Copy.format("copy.emotional.07940efad8c3", String(gifts.count)) : Copy.text("copy.emotional.c35685beea5a")
+            if let gift, !opened {
+                TogetherWebView(page: ["kind": "sealedGift", "title": title, "id": gift.id.uuidString,
+                    "intro": LoveCopy.introduction(sender: role(gift)), "open": Copy.text("copy.emotional.0fe0176cc04d")]) { command in
+                    guard case .giftReveal = model.sheet, command["value"] == gift.id.uuidString,
+                          self.gift?.id == gift.id, !opened else { return }
+                    if command["action"] == "close" { close() }
+                    if command["action"] == "open" {
+                        model.perform {
+                            try model.engine.markGiftOpened(gift.id)
+                            withAnimation(TogetherTheme.motion(reduceMotion)) { openedID = gift.id }
+                        }
+                    }
+                }.id(gift.id).togetherSheetSize(width: 660, height: 510)
+            } else if let gift {
+                HStack {
+                    Text(title).font(.caption).foregroundColor(.secondary)
+                    Spacer()
+                    TogetherIconButton(Copy.text("copy.action.3fd47edce45b"), systemImage: TogetherSymbols.name("xmark")) { close() }
+                        .labelStyle(.iconOnly).togetherTouchTarget().buttonStyle(.plain).keyboardShortcut(.cancelAction).accessibilityIdentifier("gift.close")
+                }.togetherPadding(24)
                 ScrollView {
                     VStack(spacing: 22) {
-                        Image(systemName: TogetherSymbols.name(opened ? "heart.fill" : "envelope.badge.fill"))
-                            .font(.system(size: opened ? 42 : 72, weight: .ultraLight)).foregroundColor(TogetherTheme.rose)
-                            .matchedGeometryEffect(id: "gift-seal", in: envelope)
-                            .padding(.top, opened ? 2 : 60)
+                        Image(systemName: TogetherSymbols.name("heart.fill"))
+                            .font(.system(size: 42, weight: .ultraLight)).foregroundColor(TogetherTheme.rose)
                             .accessibilityHidden(true)
-                        if opened {
-                            GiftContentsView(model: model, gift: gift)
-                                .transition(reduceMotion ? .identity : .opacity.combined(with: .move(edge: .bottom)))
-                            Text(LoveCopy.ending(sender: role(gift)))
-                                .font(.callout.weight(.light)).foregroundColor(TogetherTheme.rose).padding(.top, 12)
-                                .transition(.opacity).togetherAnimation(reduceMotion ? nil : .easeOut(duration: 0.25).delay(0.16), value: opened)
-                            #if os(iOS)
-                            giftActions(gift)
-                            #endif
-                        } else {
-                            Text(LoveCopy.introduction(sender: role(gift))).font(.title2.weight(.medium)).multilineTextAlignment(.center)
-                            Button(Copy.text("copy.emotional.0fe0176cc04d")) {
-                                model.perform { try model.engine.markGiftOpened(gift.id) }
-                                withAnimation(TogetherTheme.motion(reduceMotion)) { opened = true }
-                            }.togetherProminentButton().togetherLargeControl().padding(.top, 16).accessibilityIdentifier("gift.open")
-                        }
+                        GiftContentsView(model: model, gift: gift)
+                        Text(LoveCopy.ending(sender: role(gift))).font(.callout.weight(.light)).foregroundColor(TogetherTheme.rose).padding(.top, 12)
+                        #if os(iOS)
+                        giftActions(gift)
+                        #endif
                     }.togetherHorizontalPadding(36).padding(.bottom, 28).frame(maxWidth: .infinity)
                 }.frame(minHeight: TogetherPlatform.giftContentMinimumHeight, maxHeight: 500)
                 #if os(macOS)
-                if opened { giftActions(gift) }
+                giftActions(gift)
                 #endif
             } else {
                 TogetherEmptyState(Copy.text("copy.empty_state.7ff1ed89807d"), systemImage: TogetherSymbols.name("envelope"))
@@ -92,7 +95,7 @@ struct GiftRevealView: View {
     }
     private func role(_ gift: DailyLoveGift) -> RelationshipLabel { model.engine.snapshot.profiles[gift.senderId]?.role ?? .unknown }
     private func close() { withAnimation(TogetherTheme.motion(reduceMotion)) { model.dismissSheet() } }
-    private func change(_ offset: Int) { withAnimation(TogetherTheme.motion(reduceMotion)) { index += offset; opened = false } }
+    private func change(_ offset: Int) { withAnimation(TogetherTheme.motion(reduceMotion)) { index += offset; openedID = nil } }
 }
 
 struct GiftContentsView: View {

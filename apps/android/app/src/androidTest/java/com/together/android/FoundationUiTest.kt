@@ -34,24 +34,20 @@ class FoundationUiTest {
             compose.setContent { TogetherApp(repository) }
             val title = "Synthetic Android QA " + com.together.protocol.uid()
             val edited = title + " edited"
-            compose.waitUntil(15000) {
-                compose.onAllNodesWithTag("connection.status").fetchSemanticsNodes().isNotEmpty()
+            val context = InstrumentationRegistry.getInstrumentation().targetContext
+            if (context.resources.configuration.screenHeightDp > 480) {
+                WebControls.contains("nav.plans", context.getString(R.string.nav_plans))
             }
-            navigate("plans")
-            compose.onNodeWithTag("task.new").performClick()
-            compose.onNodeWithTag("task.title").performTextInput(title)
-            compose.onNodeWithTag("task.notes").performTextInput("Synthetic offline notes")
-            compose.onNodeWithTag("task.save").performClick()
-            compose.waitUntil(15000) {
-                compose.onAllNodesWithTag("task.editor").fetchSemanticsNodes().isEmpty()
-            }
-            compose.onNodeWithText(title).assertIsDisplayed().performClick()
-            compose.onNodeWithTag("task.title").performTextReplacement(edited)
-            compose.onNodeWithTag("task.save").performClick()
-            compose.waitUntil(15000) {
-                compose.onAllNodesWithTag("task.editor").fetchSemanticsNodes().isEmpty()
-            }
-            compose.onNodeWithText(edited).assertIsDisplayed()
+            WebControls.tap("nav.plans")
+            compose.openSheet("task.new", "task.editor")
+            WebControls.input("task.title",title)
+            WebControls.input("task.notes","Synthetic offline notes")
+            WebControls.tap("task.save")
+            WebControls.click("//strong[text()='$title']")
+            compose.awaitSheet("task.editor")
+            WebControls.input("task.title",edited)
+            WebControls.tap("task.save")
+            WebControls.check("//strong[text()='$edited']")
             val id =
                 repository.state.value.snapshot
                     .of("task")
@@ -60,18 +56,18 @@ class FoundationUiTest {
                             com.together.protocol.LogValue.string(it.fields["title"]) == edited
                     }
                     .id
-            compose.onNodeWithTag("task.complete.$id").performClick()
-            compose.onNodeWithTag("tasks.completed").performClick()
-            compose.onNodeWithText(edited).assertIsDisplayed()
-            compose.onNodeWithTag("task.delete.$id").performClick()
-            compose.waitUntil(15000) {
-                compose.onAllNodesWithText(edited).fetchSemanticsNodes().isEmpty()
-            }
-            navigate("home")
-            compose.onNodeWithTag("changes.open").performClick()
-            compose.onNodeWithTag("changes.close").performClick()
-            navigate("connection")
-            compose.onNodeWithTag("device.add").performClick()
+            WebControls.tap("task.toggle.$id")
+            WebControls.tab("plans.taskFilter",2)
+            WebControls.check("//*[@id='task.open.$id']//s[text()='$edited']")
+            WebControls.deleteTask(id)
+            compose.waitUntil(15000) { repository.state.value.snapshot.entities[id]?.deletedAt != null }
+            WebControls.check("//div[@role='status' and not(//*[@id='task.open.$id'])]")
+            WebControls.tap("nav.home")
+            WebControls.tap("app.actions")
+            compose.openSheet("menu.changes", "changes.sheet")
+            WebControls.tap("changes.close")
+            WebControls.tap("nav.connection")
+            WebControls.tap("device.add")
             compose.onNodeWithTag("device.importOffer").assertIsDisplayed()
             compose.onNodeWithText(compose.activity.getString(R.string.action_close)).performClick()
         } finally {
@@ -79,16 +75,4 @@ class FoundationUiTest {
             scope.cancel()
         }
     }
-
-    private fun navigate(page: String) {
-        if (compose.onAllNodesWithTag("navigation.open").fetchSemanticsNodes().isNotEmpty()) compose.onNodeWithTag("navigation.open").performClick()
-        compose.onNodeWithTag("nav.$page").performClick()
-    }
-
-    private fun hasTestTagPrefix(prefix: String) =
-        SemanticsMatcher("testTagPrefix") { node ->
-            node.config
-                .getOrElse(androidx.compose.ui.semantics.SemanticsProperties.TestTag) { "" }
-                .startsWith(prefix)
-        }
 }

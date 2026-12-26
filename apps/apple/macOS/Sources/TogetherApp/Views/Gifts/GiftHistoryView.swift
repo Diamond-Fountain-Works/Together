@@ -3,70 +3,43 @@ import TogetherCore
 
 struct GiftHistoryView: View {
     @ObservedObject var model: ApplicationModel
-    @State private var deleting: DailyLoveGift?
-    private var gifts: [DailyLoveGift] { model.engine.snapshot.gifts.values.filter { $0.isEffective && $0.deletedAt == nil }.sorted { $0.sentAt > $1.sentAt } }
+    private struct Row: Encodable {
+        let id, title, date, detail, open: String
+        let status, remove: String?
+        let disabled: Bool
+    }
+    private struct Page: Encodable {
+        let kind = "giftHistory", title = Copy.text("copy.action.1555373b2da2")
+        let empty = Copy.text("copy.empty_state.bea225cddc76")
+        let warning = Copy.text("copy.guidance.244e9103eea5"), remove = Copy.text("copy.action.8719fc9a0abf")
+        let rows: [Row]
+    }
     var body: some View {
-        let pendingDeletion = deleting
-        VStack(alignment: .leading, spacing: 20) {
-            HStack { Text(Copy.text("copy.action.1555373b2da2")).font(.title2.weight(.semibold)); Spacer(); Button(Copy.text("copy.action.c0b3fbff51cc")) { model.dismissSheet() }.keyboardShortcut(.cancelAction).accessibilityIdentifier("gift.history.close") }
-            if gifts.isEmpty { TogetherEmptyState(Copy.text("copy.empty_state.bea225cddc76"), systemImage: TogetherSymbols.name("envelope")) }
-            ScrollView {
-                LazyVStack(spacing: 12) {
-                    ForEach(gifts) { gift in
-                        TogetherCard {
-                            #if os(macOS)
-                            HStack(alignment: .top, spacing: 12) {
-                                AvatarView(profile: model.engine.snapshot.profiles[gift.senderId], size: 42, engine: model.engine)
-                                metadata(gift)
-                                Spacer()
-                                VStack(spacing: 12) { actions(gift) }
-                            }
-                            #else
-                            VStack(alignment: .leading, spacing: 12) {
-                                HStack(alignment: .top, spacing: 12) {
-                                    AvatarView(profile: model.engine.snapshot.profiles[gift.senderId], size: 42, engine: model.engine)
-                                    metadata(gift)
-                                }
-                                TogetherAccessibleStack(spacing: 12) { actions(gift) }
-                            }
-                            #endif
-                        }
-                    }
-                }
-            }.frame(minHeight: historyMinimum, maxHeight: 470)
-        }.togetherPadding(26).togetherSheetSize(width: 640)
-        .togetherConfirmation(Copy.text("copy.guidance.244e9103eea5"),
-            isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
-            confirmationTitle: Copy.text("copy.action.8719fc9a0abf")) {
-                if let gift = pendingDeletion { model.perform { try model.engine.deleteGift(gift.id) } }; deleting = nil
-            }
-    }
-    private func metadata(_ gift: DailyLoveGift) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(model.engine.snapshot.profiles[gift.senderId]?.displayName ?? Copy.text("copy.status.034fc48ba584")).font(.headline)
-            Text(summary(gift)).lineLimit(2).foregroundColor(.secondary)
-            Text(Copy.date(gift.sentAt, includeTime: true)).font(.caption).foregroundColor(Color.secondary.opacity(0.65))
-            if gift.senderId == model.engine.identity.descriptor.userId {
-                Text(model.engine.deliveryState(gift).displayName).font(.caption).foregroundColor(TogetherTheme.rose)
-            }
+        let request = model.sheet?.id
+        let engine = model.engine
+        let owner = engine.identity.descriptor.userId
+        let gifts = engine.snapshot.gifts.values.filter { $0.isEffective && $0.deletedAt == nil }.sorted { $0.sentAt > $1.sentAt }
+        let rows = gifts.map { gift in
+            let ready = engine.giftReady(gift), own = gift.senderId == owner
+            return Row(id: gift.id.uuidString,
+                title: engine.snapshot.profiles[gift.senderId]?.displayName ?? Copy.text("copy.status.034fc48ba584"),
+                date: Copy.date(gift.sentAt, includeTime: true), detail: summary(gift),
+                open: Copy.text(ready ? "copy.action.db8db0530432" : "copy.action.3f4d60ed6945"),
+                status: own ? engine.deliveryState(gift).displayName : nil,
+                remove: own ? Copy.text("copy.action.926a50b98ece") : nil, disabled: !ready && !model.isOnline)
         }
-    }
-    @ViewBuilder private func actions(_ gift: DailyLoveGift) -> some View {
-        Button(model.engine.giftReady(gift) ? Copy.text("copy.action.db8db0530432") : Copy.text("copy.action.3f4d60ed6945")) {
-            if model.engine.giftReady(gift) { model.replaceSheet(.giftReveal([gift.id], false)) }
-            else { model.synchronize() }
-        }.togetherTouchTarget().disabled(!model.engine.giftReady(gift) && !model.isOnline)
-            .accessibilityIdentifier("gift.history.open." + gift.id.uuidString)
-        if gift.senderId == model.engine.identity.descriptor.userId {
-            TogetherRoleButton(Copy.text("copy.action.926a50b98ece"), role: .destructive) { deleting = gift }.buttonStyle(.borderless)
-        }
-    }
-    private var historyMinimum: CGFloat {
-        #if os(macOS)
-        240
-        #else
-        0
-        #endif
+        TogetherWebView(page: Page(rows: rows)) { command in
+            guard let request, model.sheet?.id == request else { return }
+            if command["action"] == "close" { model.dismissSheet(); return }
+            guard let id = UUID(uuidString: command["value"] ?? ""), let gift = engine.snapshot.gifts[id],
+                  gift.isEffective, gift.deletedAt == nil else { return }
+            if command["action"] == "delete", gift.senderId == owner {
+                model.perform { try engine.deleteGift(id) }
+            } else if command["action"] == "open" {
+                if engine.giftReady(gift) { model.replaceSheet(.giftReveal([id], false)) }
+                else if model.isOnline { model.synchronize() }
+            }
+        }.togetherSheetSize(width: 640, height: 580)
     }
     private func summary(_ gift: DailyLoveGift) -> String {
         if gift.senderId != model.engine.identity.descriptor.userId,

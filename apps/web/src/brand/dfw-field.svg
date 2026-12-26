@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" preserveAspectRatio="none">
+  <defs><filter id="blur" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="28"/></filter></defs>
+  <rect width="800" height="800" fill="#073bdd"/>
+  <g filter="url(#blur)" fill="none">
+    <path d="M115 -180 Q-10 360 122 750" stroke="#49cbb1" stroke-width="47"></path>
+    <g><path d="M555 -190 Q510 115 790 398" stroke="#039794" stroke-width="128"/><path d="M446 -190 Q405 130 709 465" stroke="#01151e" stroke-width="123"/></g>
+  </g>
+</svg>

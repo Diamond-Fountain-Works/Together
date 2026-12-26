@@ -7,6 +7,9 @@ root = Path(__file__).resolve().parent.parent
 if len(sys.argv) not in [2,3] or (len(sys.argv)==3 and sys.argv[2]!='--release'):
     raise SystemExit('usage: verify_bundle.py /path/to/Together.app [--release]')
 bundle = Path(sys.argv[1])
+welcome = bundle / 'Contents/Resources/TogetherWelcome.html'
+if not welcome.is_file() or welcome.read_bytes() != (root / 'Sources/TogetherApp/Web/TogetherWelcome.html').read_bytes():
+    raise SystemExit('Bundle verification FAIL: missing or outdated React welcome page')
 info = plistlib.loads((bundle / 'Contents/Info.plist').read_bytes())
 config = root / 'Configuration/RelayService.json'
 expected_origin = os.environ.get('TOGETHER_RELAY_URL', json.loads(config.read_text()).get('origin', '') if config.exists() else '')

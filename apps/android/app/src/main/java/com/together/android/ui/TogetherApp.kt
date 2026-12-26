@@ -1,15 +1,13 @@
 package com.together.android.ui
 
 import android.net.Uri
+import org.json.JSONObject
+import org.json.JSONArray
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -29,6 +27,7 @@ import com.together.domain.*
 import com.together.protocol.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
+import kotlinx.serialization.json.jsonPrimitive
 
 @Composable
 private fun TogetherTheme(content: @Composable () -> Unit) {
@@ -91,21 +90,20 @@ fun TogetherApp(
         // Restore old Activity state into the unified task workspace.
         if (filter != "pending" && filter != "completed") filter = "pending"
     }
-    var financeTab by rememberSaveable { mutableIntStateOf(0) }
+    var financeTab by rememberSaveable { mutableStateOf("reserves") }
     var modal by rememberSaveable { mutableStateOf<String?>(null) }
-    var selected by remember { mutableStateOf<ProjectedEntity?>(null) }
+    var taskId by rememberSaveable { mutableStateOf<String?>(null) }
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
+    var financeEntryId by rememberSaveable { mutableStateOf<String?>(null) }
     var financeKind by rememberSaveable { mutableStateOf("expense") }
     var reply by rememberSaveable { mutableStateOf<String?>(null) }
     var automatic by remember { mutableStateOf(false) }
     var revealQueue by remember { mutableStateOf<List<String>>(emptyList()) }
-    var actions by remember { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
     val currentContext by rememberUpdatedState(context)
     var localError by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
-    val drawer = rememberDrawerState(DrawerValue.Closed)
     fun perform(block: suspend () -> Unit) {
         scope.launch {
             try {
@@ -123,11 +121,10 @@ fun TogetherApp(
     fun navigate(p: Page) {
         repository.noteInteraction()
         page = p
-        scope.launch { drawer.close() }
     }
     fun editFinance(kind: String, entity: ProjectedEntity?) {
-        financeKind = kind
-        selected = entity
+        financeKind = if (kind == "reserveEntry" && entity?.fields?.data("kind")?.jsonPrimitive?.content == "opening") "opening" else kind
+        financeEntryId = entity?.id
         show("finance")
     }
     fun openGift(id: String, auto: Boolean = false) {
@@ -198,506 +195,88 @@ fun TogetherApp(
             }
     }
     val error = localError ?: state.error
-    Surface(color = MaterialTheme.colorScheme.background) {
-        BoxWithConstraints(Modifier.fillMaxSize()) {
-            val wide = maxWidth >= 600.dp
-            @Composable
-            fun workspace() {
-                Scaffold(
-                    snackbarHost = { SnackbarHost(snackbar) },
-                    topBar = {
-                        TopAppBar(
-                            title = {
-                                Text(
-                                    if (page == Page.Home) stringResource(R.string.app_name)
-                                    else stringResource(page.label)
-                                )
-                            },
-                            navigationIcon = {
-                                if (!wide)
-                                    IconButton(
-                                        onClick = {
-                                            repository.noteInteraction()
-                                            scope.launch { drawer.open() }
-                                        },
-                                        modifier = Modifier.testTag("navigation.open"),
-                                    ) {
-                                        Icon(
-                                            Icons.Outlined.Menu,
-                                            stringResource(R.string.action_navigation),
-                                        )
-                                    }
-                            },
-                            actions = {
-                                val create =
-                                    state.loaded &&
-                                        state.canWrite &&
-                                        (page == Page.Plans && filter == "pending" ||
-                                            page == Page.Wishes && members(state).size == 2 ||
-                                            page == Page.Finances)
-                                if (create)
-                                    IconButton(
-                                        onClick = {
-                                            when (page) {
-                                                Page.Plans -> {
-                                                    selected = null
-                                                    show("task")
-                                                }
-                                                Page.Wishes -> show("grant")
-                                                Page.Finances ->
-                                                    editFinance(
-                                                        listOf(
-                                                            "reserveEntry",
-                                                            "expense",
-                                                            "recurringBill",
-                                                        )[financeTab],
-                                                        null,
-                                                    )
-                                                else -> Unit
-                                            }
-                                        },
-                                        modifier =
-                                            Modifier.testTag(
-                                                if (page == Page.Plans) "task.new"
-                                                else if (page == Page.Wishes) "grant.new"
-                                                else "finance.new"
-                                            ),
-                                    ) {
-                                        Icon(
-                                            Icons.Outlined.Add,
-                                            stringResource(
-                                                when (page) {
-                                                    Page.Plans -> R.string.action_new_task
-                                                    Page.Wishes -> R.string.action_add_wishes
-                                                    else -> R.string.action_add_record
-                                                }
-                                            ),
-                                        )
-                                    }
-                                Box {
-                                    IconButton(
-                                        onClick = {
-                                            repository.noteInteraction()
-                                            actions = true
-                                        },
-                                        modifier = Modifier.testTag("app.actions"),
-                                    ) {
-                                        Icon(
-                                            Icons.Outlined.MoreVert,
-                                            stringResource(R.string.action_more),
-                                        )
-                                    }
-                                    DropdownMenu(
-                                        expanded = actions,
-                                        onDismissRequest = { actions = false },
-                                    ) {
-                                        listOf(
-                                                "gift" to R.string.action_send_gift,
-                                                "gifts" to R.string.action_gift_history,
-                                                "changes" to R.string.action_changes,
-                                            )
-                                            .forEach { (name, key) ->
-                                                DropdownMenuItem(
-                                                    text = { Text(stringResource(key)) },
-                                                    onClick = {
-                                                        actions = false
-                                                        reply = null
-                                                        show(name)
-                                                    },
-                                                    enabled = state.loaded && state.historyReady &&
-                                                        state.descriptor != null && !state.requiresInitialSetup &&
-                                                        (name != "gift" || state.canWrite),
-                                                    modifier = Modifier.testTag("menu.$name"),
-                                                )
-                                            }
-                                    }
-                                }
-                                if (page == Page.Settings && language != null && onLanguageChange != null) {
-                                    LanguageMenu(language, onLanguageChange)
-                                }
-                            },
-                        )
-                    },
-                ) { inset ->
-                    Row(Modifier.fillMaxSize().padding(inset)) {
-                        if (wide)
-                            NavigationRail {
-                                Page.entries.forEach { p ->
-                                    NavigationRailItem(
-                                        selected = page == p,
-                                        onClick = { navigate(p) },
-                                        icon = { Icon(pageIcon(p), null) },
-                                        label = { Text(stringResource(p.label)) },
-                                        modifier = Modifier.testTag("nav.${p.name.lowercase()}"),
-                                    )
-                                }
-                            }
-                        Box(Modifier.weight(1f).fillMaxHeight().widthIn(max = 1040.dp)) {
-                            if (!state.loaded)
-                                CircularProgressIndicator(Modifier.align(Alignment.Center))
-                            else if (!state.historyReady && !(page == Page.Connection && state.native != null)) {
-                                Column(Modifier.padding(24.dp)) {
-                                    if (state.descriptor == null) {
-                                        Text(stringResource(R.string.error_identity))
-                                        Text(stringResource(R.string.guidance_identity_recovery),
-                                            style = MaterialTheme.typography.bodySmall)
-                                    } else {
-                                        ConnectionStatus(state)
-                                        LinearProgressIndicator(Modifier.fillMaxWidth())
-                                    }
-                                }
-                            } else
-                                when (page) {
-                                    Page.Home ->
-                                        Column(
-                                            Modifier.verticalScroll(rememberScrollState())
-                                                .padding(24.dp),
-                                            verticalArrangement = Arrangement.spacedBy(20.dp),
-                                        ) {
-                                            Row(
-                                                horizontalArrangement = Arrangement.spacedBy(24.dp)
-                                            ) {
-                                                members(state).forEach { user ->
-                                                    Column(
-                                                        modifier = Modifier.weight(1f),
-                                                        horizontalAlignment =
-                                                            Alignment.CenterHorizontally,
-                                                    ) {
-                                                        ProfileAvatar(user, state, repository)
-                                                        Text(
-                                                            memberName(state, user),
-                                                            maxLines = 2,
-                                                            overflow =
-                                                                androidx.compose.ui.text.style
-                                                                    .TextOverflow
-                                                                    .Ellipsis,
-                                                            style =
-                                                                MaterialTheme.typography
-                                                                    .titleMedium,
-                                                        )
-                                                    }
-                                                }
-                                            }
-                                            ConnectionStatus(state)
-                                            val incoming =
-                                                state.snapshot.gifts.values.count {
-                                                    it.effective &&
-                                                        it.entity.deletedAt == null &&
-                                                        it.entity.fields.id("recipientId") ==
-                                                            state.descriptor?.userId &&
-                                                        state.presentations[it.id]?.openedAt == null
-                                                }
-                                            if (incoming > 0)
-                                                TextButton(
-                                                    onClick = { show("gifts") },
-                                                    modifier = Modifier.testTag("gift.unread"),
-                                                ) {
-                                                    Text(
-                                                        stringResource(
-                                                            R.string.gift_unread_count,
-                                                            incoming,
-                                                        )
-                                                    )
-                                                }
-                                            OutlinedCard(
-                                                onClick = {
-                                                    filter = "pending"
-                                                    navigate(Page.Plans)
-                                                },
-                                                modifier =
-                                                    Modifier.fillMaxWidth().testTag("home.plans"),
-                                            ) {
-                                                Column(Modifier.padding(20.dp)) {
-                                                    Text(
-                                                        stringResource(R.string.label_pending_tasks)
-                                                    )
-                                                    Text(
-                                                        BusinessQueries.tasks(
-                                                                state.snapshot,
-                                                                "pending",
-                                                                state.now,
-                                                            )
-                                                            .size
-                                                            .toString(),
-                                                        style =
-                                                            MaterialTheme.typography.headlineLarge,
-                                                    )
-                                                }
-                                            }
-                                            if (
-                                                BusinessQueries.tasks(
-                                                        state.snapshot,
-                                                        "upcoming",
-                                                        state.now,
-                                                    )
-                                                    .isNotEmpty()
-                                            )
-                                                OutlinedCard(
-                                                    onClick = {
-                                                        filter = "pending"
-                                                        navigate(Page.Plans)
-                                                    },
-                                                    modifier = Modifier.fillMaxWidth(),
-                                                ) {
-                                                    Column(Modifier.padding(20.dp)) {
-                                                        Text(
-                                                            stringResource(R.string.filter_upcoming)
-                                                        )
-                                                        Text(
-                                                            BusinessQueries.tasks(
-                                                                    state.snapshot,
-                                                                    "upcoming",
-                                                                    state.now,
-                                                                )
-                                                                .size
-                                                                .toString()
-                                                        )
-                                                    }
-                                                }
-                                            if (state.snapshot.grantTotals.isNotEmpty())
-                                                OutlinedCard(
-                                                    onClick = { navigate(Page.Wishes) },
-                                                    modifier = Modifier.fillMaxWidth(),
-                                                ) {
-                                                    Column(Modifier.padding(20.dp)) {
-                                                        Text(stringResource(R.string.nav_wishes))
-                                                        Text(
-                                                            stringResource(
-                                                                R.string.grant_remaining,
-                                                                state.snapshot.grantTotals.keys
-                                                                    .sumOf {
-                                                                        state.snapshot.remaining(it)
-                                                                    },
-                                                            )
-                                                        )
-                                                    }
-                                                }
-                                            TextButton(
-                                                onClick = { show("changes") },
-                                                modifier = Modifier.testTag("changes.open"),
-                                            ) {
-                                                Text(stringResource(R.string.action_changes))
-                                            }
-                                        }
-                                    Page.Plans ->
-                                        TasksPage(
-                                            state,
-                                            filter,
-                                            {
-                                                filter = it
-                                                repository.noteInteraction()
-                                            },
-                                            {
-                                                selected = it
-                                                show("task")
-                                            },
-                                            { task ->
-                                                if (
-                                                    task.fields.text("status") != "completed" &&
-                                                        state.snapshot.entities[
-                                                                task.fields.id("recurrenceRuleId")]
-                                                            ?.fields
-                                                            ?.text("mode") == "flexible"
-                                                ) {
-                                                    selected = task
-                                                    show("completeFlexible")
-                                                } else perform { repository.completeTask(task) }
-                                            },
-                                            { task -> perform { repository.deleteTask(task.id) } },
-                                        )
-                                    Page.Wishes ->
-                                        WishesPage(
-                                            state,
-                                            {
-                                                selectedId = it.id
-                                                show("grantDetail")
-                                            },
-                                            { navigate(Page.Connection) },
-                                        )
-                                    Page.Finances ->
-                                        FinancesPage(
-                                            state,
-                                            financeTab,
-                                            {
-                                                financeTab = it
-                                                repository.noteInteraction()
-                                            },
-                                            ::editFinance,
-                                            { show("financeSettings") },
-                                            { show("changes") },
-                                            ::perform,
-                                            repository,
-                                        )
-                                    Page.Connection ->
-                                        Column(Modifier.verticalScroll(rememberScrollState())) {
-                                            if (state.native != null) NativePartnerPanel(
-                                                state.native!!,
-                                                state.authorization != null,
-                                                { perform { repository.createPartnerInvitation() } },
-                                                { code -> perform { repository.joinPartnerInvitation(code) } },
-                                                { verified -> perform { repository.confirmPartner(verified) } },
-                                                { value -> perform { repository.nativeOffline(value) } },
-                                                { perform { repository.cancelNativeInvitation() } },
-                                            )
-                                            else if (state.authorization == null) PartnerPairingPanel(
-                                                state.partnerPairing,
-                                                { perform { repository.createPartnerInvitation() } },
-                                                { code -> perform { repository.joinPartnerInvitation(code) } },
-                                                { verified -> perform { repository.confirmPartner(verified) } },
-                                            )
-                                            DevicePage(
-                                                state,
-                                                { show("enrollment") },
-                                                { perform { repository.revoke(it) } },
-                                            )
-                                            state.transfers.values.forEach { t ->
-                                                Column(Modifier.padding(20.dp)) {
-                                                    Text(
-                                                        stringResource(
-                                                            if (t.status == "failed")
-                                                                R.string.status_media_failed
-                                                            else if (t.status == "verified")
-                                                                R.string.status_media_verified
-                                                            else R.string.status_media_pending
-                                                        )
-                                                    )
-                                                    LinearProgressIndicator(
-                                                        progress = {
-                                                            if (t.total > 0)
-                                                                (t.done.toDouble() / t.total)
-                                                                    .toFloat()
-                                                            else 0f
-                                                        },
-                                                        modifier = Modifier.fillMaxWidth(),
-                                                    )
-                                                }
-                                            }
-                                            state.connectionError?.let { code ->
-                                                Text(
-                                                    stringResource(errorCopy(code)),
-                                                    Modifier.padding(horizontal = 24.dp),
-                                                    color =
-                                                        MaterialTheme.colorScheme.onSurfaceVariant,
-                                                )
-                                                TextButton(
-                                                    onClick = { repository.reconnect() },
-                                                    modifier =
-                                                        Modifier.padding(horizontal = 12.dp)
-                                                            .testTag("connection.retry"),
-                                                ) {
-                                                    Text(stringResource(R.string.action_retry))
-                                                }
-                                            }
-                                            if (
-                                                state.transfers.values.any { it.status == "failed" }
-                                            )
-                                                TextButton(
-                                                    onClick = {
-                                                        perform { repository.retryMedia() }
-                                                    }
-                                                ) {
-                                                    Text(stringResource(R.string.action_retry))
-                                                }
-                                        }
-                                    Page.Settings ->
-                                        Column(
-                                            Modifier.verticalScroll(rememberScrollState())
-                                                .padding(24.dp),
-                                            verticalArrangement = Arrangement.spacedBy(20.dp),
-                                        ) {
-                                            TextButton(
-                                                onClick = { show("profile") },
-                                                modifier = Modifier.testTag("profile.open"),
-                                            ) {
-                                                Text(stringResource(R.string.label_profile))
-                                            }
-                                            state.descriptor?.let { IdentityDetails(it) }
-                                            Text(stringResource(R.string.label_version))
-                                            Text(com.together.android.BuildConfig.VERSION_NAME)
-                                            Text(
-                                                stringResource(R.string.guidance_identity_recovery),
-                                                style = MaterialTheme.typography.bodySmall,
-                                            )
-                                        }
-                                }
-                        }
+    var setupRole by rememberSaveable(state.requiresInitialSetup) { mutableStateOf<String?>(null) }
+    if (state.requiresInitialSetup && state.error == null && setupRole == null) {
+        TogetherWebView { if (it == "boyfriend" || it == "girlfriend") setupRole = it }
+        return@TogetherTheme
+    }
+    val session = remember(page, state.descriptor?.deviceId, state.requiresInitialSetup) { uid() }
+    val usable = state.loaded && state.historyReady && state.descriptor != null && !state.requiresInitialSetup
+    val active = usable || (state.loaded && page == Page.Connection && state.native != null && !state.requiresInitialSetup)
+    val view = if (!active) {
+        WorkspacePage(JSONObject().put("kind", "loading").put("state", stringResource(connectionStatus(state)))
+            .put("error", if (state.loaded && state.descriptor == null) stringResource(R.string.guidance_identity_recovery) else null))
+    } else when (page) {
+        Page.Home -> homePage(state, repository, { taskId = it; show("task") }) { action ->
+            when (action) {
+                "pending", "upcoming" -> { filter = "pending"; navigate(Page.Plans) }
+                "wishes" -> navigate(Page.Wishes)
+                "gifts" -> show("gifts")
+                "changes" -> show("changes")
+            }
+        }
+        Page.Plans -> tasksPage(state, filter,
+            onCreate = { taskId = null; show("task") },
+            onFilter = { filter = it; repository.noteInteraction() },
+            onEdit = { taskId = it.id; show("task") },
+            onNext = { taskId = it.id; show("next") },
+            onComplete = { task ->
+                if (task.fields.text("status") != "completed" &&
+                    state.snapshot.entities[task.fields.id("recurrenceRuleId")]?.fields?.text("mode") == "flexible") {
+                    taskId = task.id
+                    show("completeFlexible")
+                } else perform { repository.completeTask(task) }
+            },
+            onDelete = { task -> perform { repository.deleteTask(task.id) } })
+        Page.Wishes -> wishesPage(state, { show("grant") }, { selectedId = it.id; show("grantDetail") },
+            { navigate(Page.Connection) })
+        Page.Finances -> financesPage(state, financeTab, { financeTab = it; repository.noteInteraction() },
+            ::editFinance, { show("financeSettings") }, { id -> perform { repository.dismissReminder(id) } })
+        Page.Connection -> connectionPage(state, repository, { show("enrollment") }, ::perform)
+        Page.Settings -> settingsPage(state, repository, language, onLanguageChange) { show("profile") }
+    }
+    val sections = JSONArray()
+    for (item in Page.entries) sections.put(JSONObject().put("value", item.name).put("label", stringResource(item.label)))
+    val chrome = JSONObject().put("sections", sections).put("current", page.name)
+        .put("title", stringResource(if (page == Page.Home) R.string.app_name else page.label))
+        .put("label", stringResource(R.string.action_navigation))
+    if (usable) chrome.put("gifts", stringResource(R.string.action_gift_history))
+        .put("changes", stringResource(R.string.action_changes))
+        .put("gift", if (state.canWrite) stringResource(R.string.action_send_gift) else null)
+    val screen = view.content.put("shell", chrome).put("token", session)
+    // Reserve space in the scaffold while the notice is visible. A snackbar
+    // overlay would intercept the WebView's bottom navigation on phones.
+    Scaffold(bottomBar = {
+        SnackbarHost(snackbar, Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)))
+    }) { inset ->
+        Box(Modifier.fillMaxSize().padding(inset).imePadding()) {
+            TogetherWebView(screen) { raw ->
+                val command = runCatching { JSONObject(raw) }.getOrNull() ?: return@TogetherWebView
+                if (modal != null || command.optString("token") != session) return@TogetherWebView
+                val value = command.optString("value")
+                when (command.optString("action")) {
+                    "navigate" -> Page.entries.firstOrNull { it.name == value }?.let(::navigate)
+                    "menu" -> if (usable && (value == "gifts" || value == "changes" || value == "gift" && state.canWrite)) {
+                        reply = null
+                        show(value)
                     }
+                    else -> if (active) view.receive(command)
                 }
             }
-            if (wide) workspace()
-            else
-                ModalNavigationDrawer(
-                    drawerState = drawer,
-                    drawerContent = {
-                        ModalDrawerSheet {
-                            Page.entries.forEach { p ->
-                                NavigationDrawerItem(
-                                    selected = page == p,
-                                    onClick = { navigate(p) },
-                                    label = { Text(stringResource(p.label)) },
-                                    icon = { Icon(pageIcon(p), null) },
-                                    modifier =
-                                        Modifier.padding(horizontal = 12.dp)
-                                            .testTag("nav.${p.name.lowercase()}"),
-                                )
-                            }
-                        }
-                    },
-                ) {
-                    workspace()
-                }
         }
     }
     when (if (state.requiresInitialSetup && state.error == null) "initialSetup" else modal) {
-        "initialSetup" -> ProfileForm(state, repository, {}, { localError = it }, initialSetup = true)
-        "task" ->
-            TaskForm(
-                selected,
-                state,
-                repository,
-                { modal = null },
-                { localError = it },
-                onNext = { show("next") },
-            )
-        "next",
-        "completeFlexible" ->
-            selected?.let {
-                NextTimeForm(
-                    it,
-                    repository,
-                    { modal = null },
-                    { localError = it },
-                    modal == "completeFlexible",
-                )
-            }
+        "initialSetup" -> ProfileForm(state, repository, {}, { localError = it }, initialSetup = true, initialRole = setupRole)
+        "task", "next", "completeFlexible" ->
+            TaskForm(taskId, requireNotNull(modal), state, repository, { modal = null }, { localError = it })
         "grant" -> GrantForm(state, repository, { modal = null }, { localError = it })
         "grantDetail" ->
             selectedId?.let {
-                GrantDetail(it, state, repository, { modal = null }, { localError = it }, ::perform)
+                GrantDetail(it, state, repository, { modal = null }, { localError = it })
             }
-        "finance" ->
-            if (financeKind == "events")
-                DateEventsSheet(state, { modal = null }, { editFinance("dateEvent", it) })
-            else
-                FinanceForm(
-                    financeKind,
-                    selected,
-                    state,
-                    repository,
-                    { modal = null },
-                    { localError = it },
-                    ::perform,
-                    { editFinance("forecast", selected) },
-                )
-        "financeSettings" ->
-            FinanceSettings(
-                state,
-                repository,
-                { modal = null },
-                { localError = it },
-                { show("cards") },
-            )
-        "cards" -> CardsSheet(state, repository, { modal = null }, { localError = it }, ::perform)
+        "finance" -> FinanceForm(financeKind, financeEntryId?.let(state.snapshot.entities::get), state, repository,
+            missing = financeEntryId != null && financeEntryId !in state.snapshot.entities) { modal = null }
+        "financeSettings" -> FinanceForm("settings", null, state, repository) { modal = null }
         "profile" -> ProfileForm(state, repository, { modal = null }, { localError = it })
         "enrollment" -> EnrollmentSheet(state, repository, { modal = null }, { localError = it })
         "gift" -> GiftEditor(state, repository, { modal = null }, { localError = it }, reply)
@@ -709,7 +288,8 @@ fun TogetherApp(
                     repository.noteInteraction()
                     openGift(it)
                 },
-                { id -> perform { repository.execute { listOf(delete(id)) } } },
+                { id -> repository.execute { listOf(delete(id)) } },
+                { localError = it },
             )
         "reveal" ->
             selectedId?.let {
@@ -736,25 +316,15 @@ fun TogetherApp(
                 )
             }
         "changes" ->
-            ModalBottomSheet(
-                onDismissRequest = { modal = null },
-                modifier = Modifier.testTag("changes.sheet"),
-            ) {
-                ChangeHistory(
+            ChangeHistory(
                     state,
                     { modal = null },
-                    {
-                        perform {
-                            repository.markReviewed(
-                                state.snapshot.changes.map { it.operationId }.toSet()
-                            )
-                        }
-                    },
+                    { localError = it },
                     onView = { event ->
                         when (event.entityType) {
                             "task",
                             "recurrenceRule" -> {
-                                selected =
+                                val selected =
                                     if (event.entityType == "task")
                                         state.snapshot.entities[event.entityId]
                                     else
@@ -762,7 +332,7 @@ fun TogetherApp(
                                             it.fields.id("recurrenceRuleId") == event.entityId &&
                                                 it.deletedAt == null
                                         }
-                                if (selected != null && selected?.deletedAt == null) show("task")
+                                if (selected != null && selected.deletedAt == null) { taskId = selected.id; show("task") }
                                 else {
                                     modal = null
                                     navigate(Page.Plans)
@@ -812,7 +382,6 @@ fun TogetherApp(
                     },
                     repository = repository,
                 )
-            }
     }
     if (error != null)
         AlertDialog(
@@ -834,165 +403,11 @@ fun TogetherApp(
         )
 }
 
-private fun pageIcon(page: Page) =
-    when (page) {
-        Page.Home -> Icons.Outlined.Home
-        Page.Plans -> Icons.Outlined.CheckCircle
-        Page.Wishes -> Icons.Outlined.Favorite
-        Page.Finances -> Icons.Outlined.AccountBox
-        Page.Connection -> Icons.Outlined.Share
-        Page.Settings -> Icons.Outlined.Settings
-    }
-
-@Composable
-private fun ConnectionStatus(s: TogetherRepository.State) {
-    val copy =
-        if (s.descriptor == null) R.string.error_identity
-        else if (s.authorization?.devices?.get(s.descriptor.deviceId)?.active == false)
-            R.string.status_revoked
-        else if (!s.historyReady && s.native != null) R.string.status_restoring_history
-        else if (s.authorization == null) when (s.native?.stage) {
-            "creating", "connecting", "authenticating" -> R.string.status_connecting
-            "waiting", "verifying" -> R.string.status_waiting
-            "confirming", "syncing" -> R.string.status_syncing
-            else -> R.string.status_local
-        }
-        else if (!s.historyReady) R.string.status_restoring_history
-        else
-            when (s.connection) {
-                "connecting" -> R.string.status_connecting
-                "waiting" -> R.string.status_waiting
-                "syncing" -> R.string.status_syncing
-                "connected" -> R.string.status_connected
-                else -> R.string.status_offline
-            }
-    Text(
-        stringResource(copy),
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.testTag("connection.status"),
-    )
-}
-
-@Composable
-internal fun IdentityDetails(d: DeviceDescriptor) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(d.displayName, style = MaterialTheme.typography.titleMedium)
-        Text(stringResource(R.string.label_user), style = MaterialTheme.typography.labelMedium)
-        Text(d.userId, style = MaterialTheme.typography.bodySmall)
-        Text(stringResource(R.string.label_device), style = MaterialTheme.typography.labelMedium)
-        Text(d.deviceId, style = MaterialTheme.typography.bodySmall)
-        Text(
-            stringResource(R.string.label_fingerprint),
-            style = MaterialTheme.typography.labelMedium,
-        )
-        Text(
-            d.fingerprint,
-            fontFamily = FontFamily.Monospace,
-            style = MaterialTheme.typography.bodySmall,
-        )
-    }
-}
-
-@Composable
-internal fun DevicePage(
-    state: TogetherRepository.State,
-    onEnroll: () -> Unit,
-    onRevoke: (String) -> Unit,
-) {
-    var revoke by remember { mutableStateOf<String?>(null) }
-    Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-        ConnectionStatus(state)
-        if (state.authorization == null && state.native == null) {
-            Text(
-                stringResource(R.string.guidance_add_device),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            TextButton(
-                onClick = onEnroll,
-                enabled = state.descriptor != null,
-                modifier = Modifier.testTag("device.add"),
-            ) {
-                Text(stringResource(R.string.action_add_my_device))
-            }
-            state.descriptor?.let { IdentityDetails(it) }
-        } else if (state.authorization != null) {
-            Text(
-                stringResource(R.string.label_devices),
-                style = MaterialTheme.typography.titleLarge,
-            )
-            state.authorization.devices.values
-                .sortedBy { it.descriptor.deviceId }
-                .forEach { d ->
-                    OutlinedCard(Modifier.fillMaxWidth()) {
-                        Column(
-                            Modifier.padding(20.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Text(
-                                d.descriptor.displayName,
-                                style = MaterialTheme.typography.titleMedium,
-                            )
-                            Text(
-                                stringResource(
-                                    if (d.active) R.string.status_active
-                                    else R.string.status_revoked
-                                ),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            Text(
-                                d.descriptor.fingerprint,
-                                style = MaterialTheme.typography.bodySmall,
-                                fontFamily = FontFamily.Monospace,
-                            )
-                            val local = state.descriptor
-                            if (
-                                state.native == null && d.active &&
-                                    local != null &&
-                                    state.authorization.root(local.userId)?.deviceId ==
-                                        local.deviceId &&
-                                    d.descriptor.userId == local.userId &&
-                                    d.descriptor.deviceId != local.deviceId
-                            )
-                                TextButton(onClick = { revoke = d.descriptor.deviceId }) {
-                                    Text(stringResource(R.string.action_revoke))
-                                }
-                        }
-                    }
-                }
-            if (state.native == null) Text(
-                stringResource(R.string.guidance_root_required),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
-    if (revoke != null)
-        AlertDialog(
-            onDismissRequest = { revoke = null },
-            text = { Text(stringResource(R.string.confirm_revoke)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        onRevoke(revoke!!)
-                        revoke = null
-                    }
-                ) {
-                    Text(stringResource(R.string.action_revoke))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { revoke = null }) {
-                    Text(stringResource(R.string.action_cancel))
-                }
-            },
-        )
-}
-
 @Composable
 internal fun ChangeHistory(
     state: TogetherRepository.State,
     onClose: () -> Unit,
-    onReview: () -> Unit,
+    onError: (String) -> Unit,
     onView: (ChangeEvent) -> Unit,
     repository: TogetherRepository,
 ) {
@@ -1002,151 +417,96 @@ internal fun ChangeHistory(
             domain == "all" || ChangeReview.domain(it.entityType) == domain
         }
     var page by rememberSaveable(domain) { mutableIntStateOf(0) }
-    var events by remember { mutableStateOf<List<ChangeEvent>>(emptyList()) }
-    var loading by remember { mutableStateOf(true) }
+    var events by remember(domain, page, state.snapshot.changes) { mutableStateOf<List<ChangeEvent>?>(null) }
     LaunchedEffect(domain, page, state.snapshot.changes) {
-        loading = true
-        try {
-            events = repository.reviewPage(domain, page)
-        } finally {
-            loading = false
+        events = try {
+            repository.reviewPage(domain, page)
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            onError("LOCAL_OPERATION_FAILED")
+            emptyList()
         }
     }
-    Column(
-        Modifier.fillMaxWidth().padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Text(
-            stringResource(R.string.action_changes),
-            style = MaterialTheme.typography.headlineSmall,
-        )
-        Choice(
-            R.string.label_domain,
-            domain,
-            listOf(
-                "all" to stringResource(R.string.filter_all),
-                "task" to stringResource(R.string.nav_plans),
-                "wish" to stringResource(R.string.nav_wishes),
-                "finance" to stringResource(R.string.nav_finances),
-                "profile" to stringResource(R.string.label_profile),
-                "gift" to stringResource(R.string.label_gift),
-            ),
-            { domain = it },
-        )
-        if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
-        else if (events.isEmpty()) Text(stringResource(R.string.empty_changes))
-        LazyColumn(
-            Modifier.heightIn(max = 420.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            items(events, key = { it.operationId }) { event ->
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        stringResource(
-                            when (event.entityType) {
-                                "task",
-                                "recurrenceRule" -> R.string.label_task
-                                "profile" -> R.string.label_profile
-                                "wishGrant",
-                                "wishItem",
-                                "grantAdjustment" -> R.string.label_wish
-                                "loveGift" -> R.string.label_gift
-                                else -> R.string.label_finance
-                            }
-                        ),
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                    Text(
-                        memberName(state, event.actorId) +
-                            " · " +
-                            stringResource(
-                                if (event.actorId == state.descriptor?.userId) {
-                                    if (event.deviceId == state.descriptor.deviceId)
-                                        R.string.label_you
-                                    else R.string.label_other_device
-                                } else R.string.label_partner
-                            ),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Text(
-                        java.time.Instant.ofEpochMilli(event.createdAt)
-                            .atZone(java.time.ZoneId.systemDefault())
-                            .toLocalDateTime()
-                            .toString(),
-                        style = MaterialTheme.typography.labelSmall,
-                    )
-                    ChangeValues(event, state)
-                    Text(
-                        stringResource(
-                            if (event.resolution == "superseded") R.string.status_superseded
-                            else if (event.resolution == "partiallySuperseded")
-                                R.string.status_partially_superseded
-                            else
-                                when (event.action) {
-                                    "create" -> R.string.status_created
-                                    "delete" -> R.string.status_deleted
-                                    else -> R.string.status_modified
-                                }
-                        )
-                    )
-                    Text(
-                        stringResource(
-                            when (state.operationStates[event.operationId]) {
-                                "converged" -> R.string.status_converged
-                                "remotePersisted" -> R.string.status_remote_persisted
-                                "pending" -> R.string.status_pending_sync
-                                else -> R.string.status_local_saved
-                            }
-                        ),
-                        style = MaterialTheme.typography.labelMedium,
-                    )
-                    if (event.operationId in state.reviewed)
-                        Text(
-                            stringResource(R.string.status_reviewed),
-                            style = MaterialTheme.typography.labelMedium,
-                        )
-                    if (
-                        event.action == "confirmFulfillment" &&
-                            state.snapshot.wishes[event.entityId]?.status == "fulfilled"
-                    )
-                        Text(stringResource(R.string.status_domain_confirmed))
-                    TextButton(onClick = { onView(event) }) {
-                        Text(stringResource(R.string.action_view))
-                    }
-                }
-            }
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            TextButton(onClick = { page-- }, enabled = page > 0) {
-                Text(stringResource(R.string.action_newer))
-            }
-            TextButton(
-                onClick = { page++ },
-                enabled = (page + 1) * ChangeReview.PAGE_SIZE < matching.size,
-            ) {
-                Text(stringResource(R.string.action_older))
-            }
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            if (state.snapshot.changes.any { it.operationId !in state.reviewed })
-                TextButton(onClick = onReview) { Text(stringResource(R.string.action_review)) }
-            TextButton(onClick = onClose, modifier = Modifier.testTag("changes.close")) {
-                Text(stringResource(R.string.action_close))
-            }
+    val visible = events.orEmpty()
+    val options = mapOf(
+        "all" to R.string.filter_all, "task" to R.string.nav_plans,
+        "wish" to R.string.nav_wishes, "finance" to R.string.nav_finances,
+        "profile" to R.string.label_profile, "gift" to R.string.label_gift,
+    )
+    val filters = JSONArray()
+    for ((value, label) in options) filters.put(JSONObject().put("value", value).put("label", stringResource(label)))
+    val rows = JSONArray()
+    for (event in visible) rows.put(changeRow(event, state))
+    val more = (page + 1) * ChangeReview.PAGE_SIZE < matching.size
+    val unread = visible.map { it.operationId }.toSet() - state.reviewed
+    val data = JSONObject().put("kind", "changes").put("title", stringResource(R.string.action_changes))
+        .put("filterLabel", stringResource(R.string.label_domain)).put("domain", domain).put("options", filters)
+        .put("reviewed", unread.isEmpty()).put("review", stringResource(R.string.action_review))
+        .put("loading", events == null).put("newer", stringResource(R.string.action_newer))
+        .put("older", stringResource(R.string.action_older)).put("offset", page).put("more", more)
+        .put("empty", stringResource(R.string.empty_changes)).put("open", stringResource(R.string.action_view))
+        .put("rows", rows)
+    PlanSheet(data, "changes.sheet", onClose, onError) { action, cmd ->
+        val target = cmd.optString("value")
+        when (action) {
+            "domain" -> if (target in options) domain = target
+            "open" -> visible.find { it.operationId == target }?.let(onView)
+            "review" -> if (unread.isNotEmpty()) repository.markReviewed(unread)
+            "newer" -> if (events != null && page > 0) page--
+            "older" -> if (events != null && more) page++
         }
     }
 }
 
 @Composable
-private fun ChangeValues(event: ChangeEvent, state: TogetherRepository.State) {
-    if (event.entityType == "loveGift") return // Sealed content is never constructed here.
+private fun changeRow(event: ChangeEvent, state: TogetherRepository.State): JSONObject {
+    val type = when (event.entityType) {
+        "task", "recurrenceRule" -> R.string.label_task
+        "profile" -> R.string.label_profile
+        "wishGrant", "wishItem", "grantAdjustment" -> R.string.label_wish
+        "loveGift" -> R.string.label_gift
+        else -> R.string.label_finance
+    }
+    val origin = when {
+        event.actorId != state.descriptor?.userId -> R.string.label_partner
+        event.deviceId == state.descriptor.deviceId -> R.string.label_you
+        else -> R.string.label_other_device
+    }
+    val change = when {
+        event.resolution == "superseded" -> R.string.status_superseded
+        event.resolution == "partiallySuperseded" -> R.string.status_partially_superseded
+        event.action == "create" -> R.string.status_created
+        event.action == "delete" -> R.string.status_deleted
+        else -> R.string.status_modified
+    }
+    val sync = when (state.operationStates[event.operationId]) {
+        "converged" -> R.string.status_converged
+        "remotePersisted" -> R.string.status_remote_persisted
+        "pending" -> R.string.status_pending_sync
+        else -> R.string.status_local_saved
+    }
+    val status = mutableListOf(stringResource(sync))
+    if (event.operationId in state.reviewed) status.add(stringResource(R.string.status_reviewed))
+    if (event.action == "confirmFulfillment" && state.snapshot.wishes[event.entityId]?.status == "fulfilled")
+        status.add(stringResource(R.string.status_domain_confirmed))
+    return JSONObject().put("id", event.operationId)
+        .put("title", memberName(state, event.actorId) + " · " + stringResource(origin))
+        .put("date", displayDateTime(event.createdAt))
+        .put("detail", stringResource(type) + " · " + stringResource(change))
+        .put("status", status.joinToString(" · ")).put("fields", changeValues(event, state))
+}
+
+@Composable
+private fun changeValues(event: ChangeEvent, state: TogetherRepository.State): JSONArray {
+    val fields = JSONArray()
+    if (event.entityType == "loveGift") return fields
     if (
         event.entityType == "profile" &&
             listOf("avatarAssetId", "avatarData", "avatarCrop").any {
                 event.before[it] != event.after[it]
             }
     )
-        Text(stringResource(R.string.status_avatar_changed))
+        fields.put(JSONObject().put("label", stringResource(R.string.status_avatar_changed)))
     val labels =
         mapOf(
             "title" to R.string.label_title,
@@ -1180,16 +540,9 @@ private fun ChangeValues(event: ChangeEvent, state: TogetherRepository.State) {
         val before = changeValue(key, old, state)
         val after = changeValue(key, new, state)
         if (before == null && after == null) continue
-        Text(stringResource(label), style = MaterialTheme.typography.labelMedium)
-        if (before != null) {
-            Text(stringResource(R.string.label_before), style = MaterialTheme.typography.labelSmall)
-            Text(before)
-        }
-        if (after != null) {
-            Text(stringResource(R.string.label_after), style = MaterialTheme.typography.labelSmall)
-            Text(after)
-        }
+        fields.put(JSONObject().put("label", stringResource(label)).put("before", before).put("after", after))
     }
+    return fields
 }
 
 @Composable
@@ -1531,38 +884,6 @@ internal fun EnrollmentSheet(
                 }
             }
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) }
-        }
-    }
-}
-
-
-/** Settings-only locale control; the navigation drawer and rail stay unchanged. */
-@Composable
-private fun LanguageMenu(
-    language: AppLanguage,
-    onChange: (AppLanguage) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    var expanded by remember { mutableStateOf(false) }
-    Box(modifier) {
-        IconButton(onClick = { expanded = true }, modifier = Modifier.testTag("settings.language")) {
-            Icon(
-                painter = androidx.compose.ui.res.painterResource(R.drawable.ic_language),
-                contentDescription = stringResource(R.string.label_language),
-            )
-        }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            AppLanguage.entries.forEach { candidate ->
-                DropdownMenuItem(
-                    text = { Text(stringResource(if (candidate == AppLanguage.CHINESE)
-                        R.string.language_chinese else R.string.language_english)) },
-                    trailingIcon = {
-                        if (candidate == language) Icon(Icons.Outlined.Check, contentDescription = null)
-                    },
-                    onClick = { expanded = false; onChange(candidate) },
-                    modifier = Modifier.testTag("language.${candidate.tag}"),
-                )
-            }
         }
     }
 }

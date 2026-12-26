@@ -15,7 +15,7 @@ let package = Package(
     name: "TogetherMacOS", platforms: [.macOS("11.0")],
     products: [.executable(name: "Together", targets: ["TogetherApp"])],
     dependencies: dependencies,
-    targets: [.executableTarget(name: "TogetherApp", dependencies: appDependencies, path: "Sources/TogetherApp", exclude: ["Resources"],
+    targets: [.executableTarget(name: "TogetherApp", dependencies: appDependencies, path: "Sources/TogetherApp", exclude: ["Resources"], resources: [.copy("Web/TogetherWelcome.html")],
         swiftSettings: (nativeTransport ? [.define("TOGETHER_NATIVE_TRANSPORT")] : []) + (nativeAcceptance ? [.define("TOGETHER_NATIVE_P2P_QA")] : [])),
         .testTarget(name: "TogetherAppTests", dependencies: ["TogetherApp", .product(name: "TogetherCore", package: "together-core-swift")], path: "Tests/TogetherAppTests", swiftSettings: nativeTransport ? [.define("TOGETHER_NATIVE_TRANSPORT")] : [])],
     swiftLanguageModes: [.v6]

@@ -171,8 +171,25 @@ public struct DomainSnapshot: Equatable, Sendable {
     public var space: SharedSpace?
     public init() {}
     public func balance(for grantId: UUID) -> GrantBalance {
-        let total = (grants[grantId]?.quantity ?? 0) + adjustments.filter { $0.grantId == grantId && $0.isEffective }.reduce(0) { $0 + $1.delta }
-        let items = wishes.values.filter { $0.grantId == grantId && $0.status != .conflict }
-        return GrantBalance(total: total, fulfilled: items.filter { $0.status == .fulfilled }.count, occupied: items.count)
+        grantBalances(only: grantId)[grantId] ?? GrantBalance(total: 0, fulfilled: 0, occupied: 0)
+    }
+
+    func grantBalances(only id: UUID? = nil) -> [UUID: GrantBalance] {
+        var result = [UUID: GrantBalance]()
+        let zero = GrantBalance(total: 0, fulfilled: 0, occupied: 0)
+        if let id { result[id] = zero }
+        for adjustment in adjustments where adjustment.isEffective && (id == nil || id == adjustment.grantId) {
+            result[adjustment.grantId, default: zero].total += adjustment.delta
+        }
+        for item in wishes.values where item.status != .conflict && (id == nil || id == item.grantId) {
+            result[item.grantId, default: zero].occupied += 1
+            if item.status == .fulfilled { result[item.grantId, default: zero].fulfilled += 1 }
+        }
+        if let id {
+            result[id, default: zero].total += grants[id]?.quantity ?? 0
+        } else {
+            for (key, grant) in grants { result[key, default: zero].total += grant.quantity }
+        }
+        return result
     }
 }

@@ -56,7 +56,7 @@ for path in sources:
     file_refs.append(file_id)
     build_refs.append(add(relative + ":build", f"isa = PBXBuildFile; fileRef = {file_id};"))
 resource_builds, resource_refs = [], []
-for relative, filetype in [("Sources/TogetherApp/Resources/ReleaseNotes.json", "text.json"), ("Sources/TogetherApp/Resources/InfoPlist.xcstrings", "text.json.xcstrings"), ("Sources/TogetherApp/Resources/Assets.xcassets", "folder.assetcatalog"), ("Sources/TogetherApp/Resources/Iroh-LICENSE-MIT.txt", "text"), ("Sources/TogetherApp/Resources/Iroh-LICENSE-APACHE.txt", "text")]:
+for relative, filetype in [("Sources/TogetherApp/Web/TogetherWelcome.html", "text.html"), ("Sources/TogetherApp/Resources/ReleaseNotes.json", "text.json"), ("Sources/TogetherApp/Resources/InfoPlist.xcstrings", "text.json.xcstrings"), ("Sources/TogetherApp/Resources/Assets.xcassets", "folder.assetcatalog"), ("Sources/TogetherApp/Resources/Iroh-LICENSE-MIT.txt", "text"), ("Sources/TogetherApp/Resources/Iroh-LICENSE-APACHE.txt", "text")]:
     f = add(relative, f'isa = PBXFileReference; lastKnownFileType = {filetype}; path = "{relative}"; sourceTree = SOURCE_ROOT;')
     resource_refs.append(f)
     resource_builds.append(add(relative + ":build", f"isa = PBXBuildFile; fileRef = {f};"))

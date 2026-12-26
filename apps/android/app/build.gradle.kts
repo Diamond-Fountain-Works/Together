@@ -55,6 +55,7 @@ if (nativeReleaseAar != null) {
     require(actual == nativeReleaseAarDigest) { "Native Release AAR SHA-256 mismatch" }
 }
 android {
+    sourceSets.getByName("main").assets.srcDir("../../apple/macOS/Sources/TogetherApp/Web")
     namespace = "com.together.android"
     compileSdk = 36
     // Both app languages remain available offline when distributed as an App Bundle.
@@ -151,6 +152,7 @@ dependencies {
     androidTestImplementation("androidx.test.ext:junit:1.3.0")
     androidTestImplementation("androidx.test:runner:1.7.0")
     androidTestImplementation("androidx.test.espresso:espresso-core:3.7.0")
+    androidTestImplementation("androidx.test.espresso:espresso-web:3.7.0")
     // Debug retains legacy C1. Every native consumer uses a matched JNA Java/JNI
     // AAR with the upstream 16KiB-call and older-Android reflection fixes.
     for (configuration in listOf("androidTestImplementation", "nativeQaImplementation", "releaseImplementation")) {
