@@ -7,7 +7,7 @@ struct FinanceSheetView: View {
         _editor = StateObject(wrappedValue: FinanceEditorSession(model, sheet))
     }
     var body: some View {
-        TogetherWebView(page: editor.page, perform: editor.handle)
+        TogetherWebView(page: editor.page, draftToken: editor.page.token, perform: editor.handle)
             .togetherSheetSize(width: 625, height: 620)
     }
 }

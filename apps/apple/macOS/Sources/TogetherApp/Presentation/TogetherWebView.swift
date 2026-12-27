@@ -7,6 +7,7 @@ import TogetherCore
     typealias Command = [String: String]
     private var options: [String: String]
     private var submit: (String) -> Void
+    private var draftToken: String?
 
     init(selected: RelationshipLabel?, onContinue: @escaping (RelationshipLabel) -> Void) {
         var config = ["lang": LanguageSettings.shared.language.rawValue]
@@ -15,11 +16,12 @@ import TogetherCore
         submit = { if let role = RelationshipLabel(rawValue: $0), role != .unknown { onContinue(role) } }
     }
 
-    init<Page: Encodable>(page: Page, perform: @escaping (Command) -> Void) {
+    init<Page: Encodable>(page: Page, draftToken: String? = nil, perform: @escaping (Command) -> Void) {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
         let data = (try? encoder.encode(page)) ?? Data()
         options = ["lang": LanguageSettings.shared.language.rawValue, "screen": String(decoding: data, as: UTF8.self)]
+        self.draftToken = draftToken
         submit = { raw in
             if let command = try? JSONDecoder().decode(Command.self, from: Data(raw.utf8)) { perform(command) }
         }
@@ -65,10 +67,29 @@ import TogetherCore
         var submit: (String) -> Void
         private var latest: [String: String]
         private var ready = false
-        init(_ parent: TogetherWebView) { latest = parent.options; submit = parent.submit }
+        private var draftToken: String?
+        private var checkpoint: String?
+        init(_ parent: TogetherWebView) {
+            latest = parent.options
+            submit = parent.submit
+            draftToken = parent.draftToken
+        }
+
+        func installInitialState(in scripts: WKUserContentController) {
+            var initial = latest
+            initial["checkpoint"] = checkpoint
+            guard let data = try? JSONEncoder().encode(initial) else { return }
+            scripts.removeAllUserScripts()
+            scripts.addUserScript(WKUserScript(source: "window.togetherSetup = " + String(decoding: data, as: UTF8.self),
+                                               injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        }
 
         func update(_ parent: TogetherWebView, web: WKWebView) {
             submit = parent.submit
+            if draftToken != parent.draftToken {
+                draftToken = parent.draftToken
+                checkpoint = nil
+            }
             guard latest != parent.options else { return }
             latest = parent.options
             if ready { publish(to: web) }
@@ -89,6 +110,11 @@ import TogetherCore
         func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
             guard message.frameInfo.isMainFrame, message.name == "togetherSetup",
                   let raw = message.body as? String else { return }
+            if let draftToken, let command = try? JSONDecoder().decode(Command.self, from: Data(raw.utf8)),
+               command["action"] == "draft" {
+                if command["token"] == draftToken { checkpoint = command["value"] }
+                return
+            }
             submit(raw)
         }
 
@@ -97,7 +123,11 @@ import TogetherCore
             decisionHandler(navigationAction.request.url?.absoluteString == "about:blank" ? .allow : .cancel)
         }
 
-        func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { webView.reload() }
+        func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+            ready = false
+            installInitialState(in: webView.configuration.userContentController)
+            if let html = TogetherWebView.document { webView.loadHTMLString(html, baseURL: nil) }
+        }
     }
 
     @MainActor func makeCoordinator() -> Coordinator { Coordinator(self) }
@@ -107,10 +137,7 @@ import TogetherCore
         configuration.websiteDataStore = .nonPersistent()
         let scripts = configuration.userContentController
         scripts.add(coordinator, name: "togetherSetup")
-        if let data = try? JSONEncoder().encode(options) {
-            scripts.addUserScript(WKUserScript(source: "window.togetherSetup = " + String(decoding: data, as: UTF8.self),
-                                              injectionTime: .atDocumentStart, forMainFrameOnly: true))
-        }
+        coordinator.installInitialState(in: scripts)
         let web = WKWebView(frame: .zero, configuration: configuration)
         web.navigationDelegate = coordinator
         if let html = Self.document { web.loadHTMLString(html, baseURL: nil) }

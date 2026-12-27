@@ -4,9 +4,12 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build && node bundle.mjs",
+    "build": "node glassSource.mjs && vite build && node bundle.mjs",
     "test": "node --test --test-concurrency=1 tests/*.mjs",
-    "bundle:apple": "npm run build && cp dist/TogetherWelcome.html ../apple/macOS/Sources/TogetherApp/Web/"
+    "bundle:apple": "npm run typecheck && npm run build -- --publish",
+    "typecheck": "tsc --noEmit",
+    "test:contract": "node --experimental-strip-types --test tests/bridge.mjs",
+    "check": "npm run typecheck && npm run build && npm run test:contract"
   },
   "dependencies": {
     "@fontsource-variable/inter": "6.0.0",
@@ -15,12 +18,17 @@
     "core-js": "3.52.0",
     "lucide-react": "^1.96.0",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "valibot": "1.1.0"
   },
   "devDependencies": {
     "@tailwindcss/vite": "4.3.5",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "diff": "8.0.3",
     "playwright-core": "^1.56.1",
     "tailwindcss": "4.3.5",
+    "typescript": "5.9.3",
     "vite": "8.4.4"
   }
 }

@@ -12,14 +12,14 @@ import TogetherCore
     private struct Page: Encodable {
         let kind = "tasks"
         let heading = Copy.text("nav.plans")
-        let filter, search, empty: String
+        let filter, empty: String
         let anchor: String?
         let rows: [Row]
     }
 
     var screen: TogetherWebView {
         let tasks = model.taskFilter == .pending ? model.pendingTasks : model.completedTasks
-        let page = Page(filter: model.taskFilter.rawValue, search: model.taskSearch,
+        let page = Page(filter: model.taskFilter.rawValue,
             empty: model.taskFilter.emptyTitle, anchor: model.taskScrollAnchors[model.taskFilter]?.uuidString,
             rows: tasks.map(row))
         return TogetherWebView(page: page, perform: handle)
@@ -43,7 +43,6 @@ import TogetherCore
         switch command["action"] {
         case "create" where model.taskFilter == .pending: model.newTask()
         case "filter": if let filter = TaskListFilter(rawValue: value) { model.taskFilter = filter }
-        case "search": model.taskSearch = value
         default:
             guard let id = UUID(uuidString: value), let task = model.engine.snapshot.tasks[id],
                   task.deletedAt == nil, command["filter"] == model.taskFilter.rawValue,

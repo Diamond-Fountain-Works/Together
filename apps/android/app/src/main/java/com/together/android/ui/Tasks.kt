@@ -36,7 +36,7 @@ internal fun tasksPage(
             .put("scheduled", (task.fields.date("availableAt") ?: Long.MIN_VALUE) > state.now.toEpochMilli()))
     }
     val page = JSONObject().put("kind", "tasks").put("filter", selectedFilter)
-        .put("search", "").put("readOnly", !state.canWrite)
+        .put("readOnly", !state.canWrite)
         .put("create", state.canWrite && selectedFilter == "pending")
         .put("empty", stringResource(R.string.empty_tasks)).put("rows", rows)
     return WorkspacePage(page) { command ->
@@ -45,7 +45,7 @@ internal fun tasksPage(
         val action = command.optString("action")
         if (action == "filter" && value in listOf("pending", "completed")) onFilter(value)
         else if (action == "create" && state.canWrite && selectedFilter == "pending") onCreate()
-        else if (action != "search") {
+        else {
             val task = tasks.firstOrNull { it.id == value } ?: return@WorkspacePage
             when (action) {
                 "open" -> onEdit(task)

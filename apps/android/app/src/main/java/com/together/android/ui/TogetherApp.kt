@@ -451,7 +451,9 @@ internal fun ChangeHistory(
         when (action) {
             "domain" -> if (target in options) domain = target
             "open" -> visible.find { it.operationId == target }?.let(onView)
-            "review" -> if (unread.isNotEmpty()) repository.markReviewed(unread)
+            "review" -> if (unread.isNotEmpty() && target == JSONArray(visible.map { it.operationId }).toString()) {
+                repository.markReviewed(unread)
+            }
             "newer" -> if (events != null && page > 0) page--
             "older" -> if (events != null && more) page++
         }
@@ -772,118 +774,55 @@ internal fun EnrollmentSheet(
                     }
                 }
         }
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        modifier = Modifier.testTag("device.enrollment"),
-    ) {
-        Column(
-            Modifier.imePadding().verticalScroll(rememberScrollState()).padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Text(
-                stringResource(R.string.action_add_my_device),
-                style = MaterialTheme.typography.headlineSmall,
-            )
-            if (offer == null) {
-                Button(
-                    onClick = {
-                        importOffer.launch(arrayOf("application/json", "application/octet-stream"))
-                    },
-                    modifier = Modifier.testTag("device.importOffer"),
-                ) {
-                    Text(stringResource(R.string.action_import_offer))
-                }
-            } else {
-                Text(
-                    stringResource(R.string.label_verification_code),
-                    style = MaterialTheme.typography.labelMedium,
-                )
-                Text(
-                    offer!!.code,
-                    fontFamily = FontFamily.Monospace,
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                offer!!
-                    .body
-                    .archive
-                    .genesis
-                    .body
-                    .roots
-                    .firstOrNull { it.deviceId == offer!!.body.issuerDeviceId }
-                    ?.let {
-                        Text(
-                            it.fingerprint,
-                            fontFamily = FontFamily.Monospace,
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                    }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(
-                        checked = confirmed,
-                        onCheckedChange = { confirmed = it },
-                        modifier = Modifier.testTag("device.confirmCode"),
-                    )
-                    Text(stringResource(R.string.confirm_identity), modifier = Modifier.weight(1f))
-                }
-                if (request == null) {
-                    OutlinedTextField(
-                        name,
-                        { name = it },
-                        label = { Text(stringResource(R.string.label_display_name)) },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    Button(
-                        enabled = confirmed && name.isNotBlank() && !busy,
-                        onClick = {
-                            scope.launch {
-                                busy = true
-                                try {
-                                    request = repository.stageOffer(rawOffer!!, name, confirmed)
-                                } catch (e: Exception) {
-                                    fail(e)
-                                } finally {
-                                    busy = false
-                                }
-                            }
-                        },
-                    ) {
-                        Text(stringResource(R.string.action_create_request))
-                    }
-                } else {
-                    Text(stringResource(R.string.guidance_request))
-                    val req =
-                        remember(request) { Canonical.parse(request!!).model<EnrollmentRequest>() }
-                    Text(
-                        req.code,
-                        fontFamily = FontFamily.Monospace,
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                    Text(
-                        req.body.device.fingerprint,
-                        fontFamily = FontFamily.Monospace,
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                    OutlinedButton(
-                        onClick = { saveRequest.launch(requestFilename) },
-                        enabled = !busy,
-                        modifier = Modifier.testTag("device.exportRequest"),
-                    ) {
-                        Text(stringResource(R.string.action_export_request))
-                    }
-                    Button(
-                        onClick = {
-                            importCompletion.launch(
-                                arrayOf("application/json", "application/octet-stream")
-                            )
-                        },
-                        enabled = confirmed && !busy,
-                        modifier = Modifier.testTag("device.importCompletion"),
-                    ) {
-                        Text(stringResource(R.string.action_import_completion))
-                    }
+    val token = remember(offer, request) { uid() }
+    val items = JSONArray()
+    fun item(id: String, label: String, type: String = "button", disabled: Boolean = false) {
+        items.put(JSONObject().put("id", id).put("label", label).put("type", type)
+            .put("checked", confirmed).put("disabled", disabled))
+    }
+    val current = offer
+    if (current == null) {
+        item("device.importOffer", stringResource(R.string.action_import_offer))
+    } else {
+        item("device.codeLabel", stringResource(R.string.label_verification_code), "note")
+        item("device.code", current.code, "code")
+        current.body.archive.genesis.body.roots.firstOrNull { it.deviceId == current.body.issuerDeviceId }
+            ?.let { item("device.issuer", it.fingerprint, "fingerprint") }
+        item("device.confirmCode", stringResource(R.string.confirm_identity), "check")
+        if (request == null) {
+            item("devices.name", stringResource(R.string.label_display_name), "name")
+            item("device.createRequest", stringResource(R.string.action_create_request), disabled = !confirmed || name.isBlank())
+        } else {
+            val req = remember(request) { Canonical.parse(request!!).model<EnrollmentRequest>() }
+            item("device.guidance", stringResource(R.string.guidance_request), "note")
+            item("device.requestCode", req.code, "code")
+            item("device.requestFingerprint", req.body.device.fingerprint, "fingerprint")
+            item("device.exportRequest", stringResource(R.string.action_export_request))
+            item("device.importCompletion", stringResource(R.string.action_import_completion), disabled = !confirmed)
+        }
+    }
+    val data = JSONObject().put("kind", "devices").put("title", stringResource(R.string.action_add_my_device))
+        .put("token", token).put("items", items).put("name", name).put("busy", busy)
+        .put("close", stringResource(R.string.action_close))
+    WebSheet(data, "device.enrollment", { if (!busy) onDismiss() }) { raw ->
+        val msg = runCatching { JSONObject(raw) }.getOrNull() ?: return@WebSheet
+        if (busy || msg.optString("token") != token) return@WebSheet
+        val files = arrayOf("application/json", "application/octet-stream")
+        when (msg.optString("action")) {
+            "close" -> onDismiss()
+            "device.importOffer" -> if (offer == null) importOffer.launch(files)
+            "device.confirmCode" -> if (offer != null) confirmed = msg.optString("value") == "true"
+            "devices.name" -> if (request == null) name = msg.optString("value")
+            "device.createRequest" -> if (confirmed && name.isNotBlank() && request == null && rawOffer != null) {
+                busy = true
+                scope.launch {
+                    try { request = repository.stageOffer(rawOffer!!, name, confirmed) }
+                    catch (e: Exception) { fail(e) }
+                    finally { busy = false }
                 }
             }
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) }
+            "device.exportRequest" -> if (request != null) saveRequest.launch(requestFilename)
+            "device.importCompletion" -> if (request != null && confirmed) importCompletion.launch(files)
         }
     }
 }

@@ -51,7 +51,7 @@ async function openEditor(t,screen,small=false) {
     await page.evaluate(data=>window.togetherUpdate(JSON.stringify(data),'zh-Hans'),data)
     await page.getByRole('heading',{name:data.title,exact:true}).waitFor()
   }
-  const commands=()=>page.evaluate(()=>window.commands.filter(c=>c.action!=='preview'))
+  const commands=()=>page.evaluate(()=>window.commands.filter(c=>!['preview','draft'].includes(c.action)))
   return {page,id,capture,show,commands,errors}
 }
 
@@ -72,16 +72,16 @@ for(const small of [true,false]) test('Currency drafts, cancel, focus and exact 
   await search.fill('zzzzz')
   await page.getByText('没有匹配的币种').waitFor()
   await search.fill('日元')
-  assert.equal(await page.locator('.currencies button').count(),1)
+  assert.equal(await page.getByRole('option').count(),1)
   await capture(small?'搜索币种':'搜索币种深色')
   await page.keyboard.press('Escape')
-  await page.getByRole('dialog').waitFor({state:'hidden'})
+  await search.waitFor({state:'hidden'})
   assert.equal(await id('finance.amount.original').inputValue(),'80.01')
   assert.deepEqual(await commands(),[])
   await open.click()
   await search.fill('jpy')
   await id('finance.currency.JPY').click()
-  await page.getByRole('dialog').waitFor({state:'hidden'})
+  await search.waitFor({state:'hidden'})
   assert.equal(await id('finance.amount.original').inputValue(),'')
   await id('finance.amount.original').fill('600')
   await id('finance.amount.cny').fill('29.30')
@@ -92,11 +92,11 @@ for(const small of [true,false]) test('Currency drafts, cancel, focus and exact 
   await capture(small?'新增支出':'新增支出深色')
   await open.click()
   await id('finance.currency.CNY').click()
-  await page.locator('.currency-dialog').waitFor({state:'detached'})
+  await search.waitFor({state:'hidden'})
   assert.equal(await id('finance.amount.original').inputValue(),'80.01')
   await open.click()
   await id('finance.currency.JPY').click()
-  await page.locator('.currency-dialog').waitFor({state:'detached'})
+  await search.waitFor({state:'hidden'})
   assert.equal(await id('finance.amount.original').inputValue(),'600')
   assert.equal(await id('finance.amount.cny').inputValue(),'29.30')
   await id('finance.notes').fill('店名  Café · 夕食')
@@ -120,9 +120,9 @@ test('Settings preserve both scopes, card privacy and delete confirmation',async
   assert.equal(await id('finance.sharedZone').inputValue(),'Asia/Shanghai')
   await page.getByRole('radio').last().click()
   assert.equal(await id('finance.personalZone').inputValue(),'Asia/Tokyo')
-  const salary=page.getByRole('switch').first()
-  const knob=()=>salary.evaluate(el=>getComputedStyle(el,'::before').content)
-  assert.notEqual(await knob(),'none')
+  const salary=page.getByRole('checkbox').first()
+  assert.ok(await salary.locator('span[aria-hidden]').first().isVisible())
+  assert.equal(await salary.getAttribute('aria-checked'),'false')
   await salary.click()
   assert.equal(await salary.getAttribute('aria-checked'),'true')
   await capture('财务设置')
@@ -151,7 +151,7 @@ test('Bill time, short month, history and read-only recurring date',async t=>{
   const {page,id,show,commands,capture,errors}=await openEditor(t,bill,true)
   await id('finance.amount.original').fill('123.45')
   await page.getByText('短月份按月末发生。').waitFor()
-  await page.getByRole('switch').last().click()
+  await page.getByRole('checkbox').last().click()
   await page.locator('.reel').waitFor()
   await page.locator('.field-scroll').evaluate(el=>el.scrollTo(0,el.scrollHeight))
   await capture('账单时间')
@@ -170,7 +170,7 @@ test('Bill time, short month, history and read-only recurring date',async t=>{
 })
 
 test('Android bill and forecast switches send only explicit actions',async t=>{
-  const bill={...form,type:'bill',token:'bill',title:'编辑未来规则',editing:true,android:true,active:true,
+  const bill={...form,type:'bill',token:'bill',title:'编辑未来规则',editing:true,manageBill:true,canRemoveEntry:true,active:true,
     values:{...values,date:'',original:'12.30',title:'Subscription'}}
   const {page,id,commands,show,errors}=await openEditor(t,bill,true)
   await page.getByRole('button',{name:'修改本期预计'}).click()

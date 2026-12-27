@@ -68,8 +68,8 @@ class FoundationUiTest {
             WebControls.tap("changes.close")
             WebControls.tap("nav.connection")
             WebControls.tap("device.add")
-            compose.onNodeWithTag("device.importOffer").assertIsDisplayed()
-            compose.onNodeWithText(compose.activity.getString(R.string.action_close)).performClick()
+            WebControls.expect("device.importOffer")
+            WebControls.tap("devices.close")
         } finally {
             runBlocking { repository.close() }
             scope.cancel()

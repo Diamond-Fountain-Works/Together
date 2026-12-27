@@ -1,0 +1,386 @@
+{
+  "registrySHA256": "41ca80c4328c1fb0b172345a60c711cd2303647b260cd9a51918f7b9f4f15173",
+  "files": {
+    "controls/Checkbox.tsx": {
+      "sha256": "c5d671f579b47b14fb9baebc00b88edabcc215e990c031af747b31cd8f8b6217"
+    },
+    "controls/Icon.tsx": {
+      "sha256": "98648926fc71799b78d3af8a736855052514f10befc0736e19e0a1afffeeefa9"
+    },
+    "controls/RangeSlider.tsx": {
+      "sha256": "af7e7a3ffbf899bfafcdc7de9cbc47a92c8a429615878596993e4d2b6f8fceec"
+    },
+    "controls/Switch.tsx": {
+      "sha256": "872b8613478de0e2deda55fb8bc206ab38efe02e3e5ce1d4ce3a871f4e64e0d4"
+    },
+    "controls/glass/draw.ts": {
+      "sha256": "a2dda8280fbe9842120adfeb660a65a0e8e61909b314ed78c23637d43ff99d49"
+    },
+    "controls/glass/physics.ts": {
+      "sha256": "9ec6f936e16650da6a137fb2aaca33c159eb1ce8113269e79ac26e36219d8966"
+    },
+    "controls/glass/runtime.ts": {
+      "sha256": "2096c60f9779277985fa278f64bd3abfbc9b746ae06446b7c92d4491cfab60cd"
+    },
+    "controls/glass/tokens.ts": {
+      "sha256": "c627c1be17e2ef26489eba8df7559d3acecf9e7da202f7e66b8df76c373a2d84"
+    },
+    "controls/glass/useGlassCanvas.ts": {
+      "sha256": "0e7f0c0db01b12f7631379e66abe9eb25a1e4cb7d1fdc639c3010ede7101e6c8"
+    },
+    "controls/shared.ts": {
+      "sha256": "937b517cdb394f49d508c33f4ae6c18e31dd4d1cae79e9290ee8dfb46ab3e362"
+    },
+    "dom-snapshot.ts": {
+      "sha256": "a9d00276d5080f2565e9c35f3ebd2b1f457df642fc4b8c120b45f7953476807a"
+    },
+    "engine.ts": {
+      "sha256": "be9cc882649371717ba430a4cc2f82d81e7bfd633382be2483e9f7180d541ea5"
+    },
+    "glass-accordion.tsx": {
+      "sha256": "ced5ce32ad1c90fcd0b660a4f1f539e1acdd57f171b85840c0dd70fb3d8f8257"
+    },
+    "glass-action-button.tsx": {
+      "sha256": "f815f8561e07adddfd4cc43d07154e8291167dffa4dc0b14efa0a8516bd019cc"
+    },
+    "glass-adapt.ts": {
+      "sha256": "5aa75231396e131ece8e565b25dc4db3a5c2c50a58abfa182795c1b4d48517c3"
+    },
+    "glass-badge.tsx": {
+      "sha256": "817ce7bdc10a5c4d53ed16c2a3360087c92880bf5e3c3c3c9ac9707e40c41674"
+    },
+    "glass-button-group.tsx": {
+      "sha256": "1846fceddad8f7f674e740488e05e3c142f02d5c50b423277954660d6e44d9e1"
+    },
+    "glass-button.tsx": {
+      "sha256": "f23ea0d428e5795762a3732a5bcd8ffb4aebb95bcc3cfecbf46b31794d81af45"
+    },
+    "glass-card.tsx": {
+      "sha256": "63bd5c96db4aa2a6d7e8a79ea6f96bb759c034b8f413e86cf6d9b58f481cef34"
+    },
+    "glass-counter.tsx": {
+      "sha256": "deebd128704c0a2302f9a78cb7f9810f483cdec460c3323962647648459f872c"
+    },
+    "glass-date-reel.tsx": {
+      "sha256": "3a6d7195f2b666b8172f74f67c678a83cc856d18cbd9f157f5596d45fdd0c48b"
+    },
+    "glass-dialog.tsx": {
+      "sha256": "fb0c0f3aa6ab2532ee688951e1320a80e234fabfd85a11dc9b6988f507170d65"
+    },
+    "glass-dropdown-menu.tsx": {
+      "sha256": "89632978d2a92e71aeab4758fa2a16783fd41e3b04f18e2f2b56244eb1eaa8a6"
+    },
+    "glass-gather.ts": {
+      "sha256": "f16cfd864e2bc1bd76c2235b7251f8f4782f27dd5567692b113a08ec7aacbcd6"
+    },
+    "glass-input.tsx": {
+      "sha256": "8fcdadf854cb479288d9703da10ea0ba14f05a82051b661ac81237b1b85d49df"
+    },
+    "glass-layer.tsx": {
+      "sha256": "945412c1742536800c93055a272a143d1cfb2ba0d2a29c7139133ecc9795924f"
+    },
+    "glass-lens.tsx": {
+      "sha256": "782684758e51b0665534dadb86f54b83c2d6aa01eb8703500ef1b3b56e3c46fe"
+    },
+    "glass-menu.tsx": {
+      "sha256": "7c2c4ae265ac7d0c91aabda9d938110300138759abb6e67a7968d99826da30c8"
+    },
+    "glass-popover.tsx": {
+      "sha256": "34bb68a9e58405425d221b04f91e72224e55bf28f8daaa83dc0e5199e3af37e4"
+    },
+    "glass-popup.tsx": {
+      "sha256": "68634b4ccba53a7904fcc1cdd2e2b4f07b00f439df61a120c991371d6c5abfa0"
+    },
+    "glass-search.tsx": {
+      "sha256": "d381158b16a305d950338679a56b8a9325b5869fc65ce1ddffc1897180bbc215"
+    },
+    "glass-select.tsx": {
+      "sha256": "646e5c44bb04884b665d771b477c496f2d8ead91ed1952652cae0533ec3cff65",
+      "patch": {
+        "oldFileName": "glass-select.tsx",
+        "newFileName": "glass-select.tsx",
+        "oldHeader": "",
+        "newHeader": "",
+        "hunks": [
+          {
+            "oldStart": 46,
+            "oldLines": 4,
+            "newStart": 46,
+            "newLines": 6,
+            "lines": [
+              " ",
+              " export type GlassSelectProps = {",
+              "+  /** Stable host identifiers for embedded WebViews. */",
+              "+  controlId?: string",
+              "   label: ReactNode",
+              "   options: GlassSelectOption[]"
+            ]
+          },
+          {
+            "oldStart": 74,
+            "oldLines": 5,
+            "newStart": 76,
+            "newLines": 5,
+            "lines": [
+              " }",
+              " ",
+              "-export function GlassSelect({ label, options, value, defaultValue, onValueChange, placeholder, search, empty = 'No results', disabled, name, tempo, surface, className = '' }: GlassSelectProps) {",
+              "+export function GlassSelect({ controlId, label, options, value, defaultValue, onValueChange, placeholder, search, empty = 'No results', disabled, name, tempo, surface, className = '' }: GlassSelectProps) {",
+              "   const popup = useGlassPopup({ matchWidth: true, tempo, surface })",
+              "   const controlled = value !== undefined ? { value } : {}"
+            ]
+          },
+          {
+            "oldStart": 91,
+            "oldLines": 4,
+            "newStart": 93,
+            "newLines": 5,
+            "lines": [
+              "   const item = (o: GlassSelectOption, i: number) => (",
+              "     <SelectItem",
+              "+      id={controlId && controlId+'.'+o.value}",
+              "       key={o.value}",
+              "       value={o.value}"
+            ]
+          },
+          {
+            "oldStart": 145,
+            "oldLines": 4,
+            "newStart": 148,
+            "newLines": 5,
+            "lines": [
+              "         <SelectLabel className=\"text-sm font-medium text-neutral-900 dark:text-white\">{label}</SelectLabel>",
+              "         <SelectTrigger",
+              "+          id={controlId && controlId+'.open'}",
+              "           data-glass-host=\"\"",
+              "           className=\"flex h-12 w-full cursor-pointer items-center justify-between rounded-full border border-black/10 bg-white/60 pr-4 pl-5 text-[15px] font-medium text-neutral-900 outline-none select-none focus-visible:ring-2 focus-visible:ring-[#3291FF] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/15 dark:bg-white/10 dark:text-white data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900\""
+            ]
+          },
+          {
+            "oldStart": 172,
+            "oldLines": 4,
+            "newStart": 176,
+            "newLines": 5,
+            "lines": [
+              "                 </svg>",
+              "                 <SelectInput",
+              "+                  id={controlId && controlId+'.search'}",
+              "                   aria-label={search}",
+              "                   placeholder={search}"
+            ]
+          }
+        ]
+      }
+    },
+    "glass-slide-to-confirm.tsx": {
+      "sha256": "191043b6b0e41398053dcdff360bdfe5dd2353b63cf3d53ec9a42ffd20c771c1",
+      "patch": {
+        "oldFileName": "glass-slide-to-confirm.tsx",
+        "newFileName": "glass-slide-to-confirm.tsx",
+        "oldHeader": "",
+        "newHeader": "",
+        "hunks": [
+          {
+            "oldStart": 37,
+            "oldLines": 5,
+            "newStart": 37,
+            "newLines": 5,
+            "lines": [
+              " // per cent, is on the root as `data-glass-value` (`pullPage` of glass-sweep reads it).",
+              " ",
+              "-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'",
+              "+import { useImperativeHandle, type Ref, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'",
+              " ",
+              " import { Slider, SliderThumb } from '@ui-sdk/react/slider'"
+            ]
+          },
+          {
+            "oldStart": 54,
+            "oldLines": 4,
+            "newStart": 54,
+            "newLines": 8,
+            "lines": [
+              "   /** Runs once the thumb reaches the end. Return a promise to stay pending until it settles. */",
+              "   onConfirm: () => unknown",
+              "+  /** Together adapter. Expose the control and spring state without reading private DOM. */",
+              "+  controlRef?: Ref<HTMLDivElement>",
+              "+  successIcon?: ReactNode",
+              "+  onSuccessVisible?: () => void",
+              "   /** Called when `onConfirm` throws or rejects; the thumb springs back to the start. */",
+              "   onConfirmError?: (error: unknown) => void"
+            ]
+          },
+          {
+            "oldStart": 216,
+            "oldLines": 4,
+            "newStart": 220,
+            "newLines": 5,
+            "lines": [
+              "   children,",
+              "   onConfirm,",
+              "+  controlRef, successIcon, onSuccessVisible,",
+              "   onConfirmError,",
+              "   pendingLabel,"
+            ]
+          },
+          {
+            "oldStart": 240,
+            "oldLines": 4,
+            "newStart": 245,
+            "newLines": 5,
+            "lines": [
+              "   const [touched, setTouched] = useState(false)",
+              "   const rootRef = useRef<HTMLDivElement>(null)",
+              "+  useImperativeHandle(controlRef, () => rootRef.current!, [])",
+              "   const canvasRef = useRef<HTMLCanvasElement>(null)",
+              "   const controller = useRef<Controller | null>(null)"
+            ]
+          },
+          {
+            "oldStart": 268,
+            "oldLines": 6,
+            "newStart": 274,
+            "newLines": 6,
+            "lines": [
+              "   // The glass the thumb rests as: under `<GlassSurfaceProvider surface=\"liquid\">` it is the white one.",
+              "   const rests = useGlassSurface(undefined, DEFAULT_SURFACE)",
+              "-  const live = useRef({ run, threshold, hint, disabled, state, fill, mirror, shimmers, rests })",
+              "-  live.current = { run, threshold, hint, disabled, state, fill, mirror, shimmers, rests }",
+              "+  const live = useRef({ run, threshold, hint, disabled, state, fill, mirror, shimmers, rests, onSuccessVisible })",
+              "+  live.current = { run, threshold, hint, disabled, state, fill, mirror, shimmers, rests, onSuccessVisible }",
+              " ",
+              "   useEffect(() => {"
+            ]
+          },
+          {
+            "oldStart": 370,
+            "oldLines": 4,
+            "newStart": 376,
+            "newLines": 5,
+            "lines": [
+              "     const popY: Spring = { x: 0, v: 0 }",
+              "     let greeted = live.current.state === 'success'",
+              "+    let notified = false",
+              "     let marks = ''",
+              "     // The label's shimmer: its band runs while the label shows (not once the track has drawn in,"
+            ]
+          },
+          {
+            "oldStart": 631,
+            "oldLines": 5,
+            "newStart": 638,
+            "newLines": 10,
+            "lines": [
+              "         spinner.style.opacity = String(s)",
+              "         check.style.opacity = String(+((1 - s) * v).toFixed(3))",
+              "-        if (ink && checkPath) {",
+              "+        if (live.current.state === 'idle') notified = false",
+              "+        if (!notified && live.current.state === 'success' && (1 - s) * v >= 0.9) {",
+              "+          notified = true",
+              "+          live.current.onSuccessVisible?.()",
+              "+        }",
+              "+        if (ink && checkPath && !successIcon) {",
+              "           const d = markPath(k)",
+              "           ink.setAttribute('d', d)"
+            ]
+          },
+          {
+            "oldStart": 954,
+            "oldLines": 4,
+            "newStart": 966,
+            "newLines": 7,
+            "lines": [
+              "       finger = -1",
+              "       root.style.cursor = ''",
+              "+      // Together: WebView may coalesce the final move under load. A release",
+              "+      // carries its own endpoint. Never infer one from cancellation or blur.",
+              "+      if (e.type === 'pointerup') dragGoal = localX(e) - grab",
+              "       const way = clamp(dragGoal, 0, travel) / travel",
+              "       const first = trail[0]"
+            ]
+          },
+          {
+            "oldStart": 1212,
+            "oldLines": 7,
+            "newStart": 1227,
+            "newLines": 7,
+            "lines": [
+              "         </span>",
+              "         <span data-glass-slide=\"check\" className={`${stacked} text-[color:var(--glass-slide-ink)]`}>",
+              "-          <svg {...svg} strokeWidth={icon ? 2.5 : 2.25}>",
+              "+          {successIcon ?? <svg {...svg} strokeWidth={icon ? 2.5 : 2.25}>",
+              "             <path d={markPath(1)} />",
+              "-          </svg>",
+              "+          </svg>}",
+              "         </span>",
+              "       </span>"
+            ]
+          }
+        ]
+      }
+    },
+    "glass-surface.tsx": {
+      "sha256": "42f5d19f47fca7072c5a8fb3f1ae89a888f51178609a18ca018256538b058ae6"
+    },
+    "glass-sweep.ts": {
+      "sha256": "b0ceba9a0d0008a458d707d4ff3bbc4d62cb6cc06b460a376f9610ed1c0176a5"
+    },
+    "glass-tab-bar-motion.ts": {
+      "sha256": "bee25ebbcf567b4dc642a88bb39466cb083cd46033c631ee297789a91465acb6"
+    },
+    "glass-tab-bar.tsx": {
+      "sha256": "7820a09c8f2f77343c135617183153f53ccb6369e455f77078e3fe758338480f",
+      "patch": {
+        "oldFileName": "glass-tab-bar.tsx",
+        "newFileName": "glass-tab-bar.tsx",
+        "oldHeader": "",
+        "newHeader": "",
+        "hunks": [
+          {
+            "oldStart": 50,
+            "oldLines": 4,
+            "newStart": 50,
+            "newLines": 6,
+            "lines": [
+              "   value: T",
+              "   label: string",
+              "+  /** Optional stable identifier for the native host. */",
+              "+  id?: string",
+              "   /** Drawn at 28 px, whatever its own size. */",
+              "   icon: ReactNode"
+            ]
+          },
+          {
+            "oldStart": 506,
+            "oldLines": 5,
+            "newStart": 508,
+            "newLines": 5,
+            "lines": [
+              "             {item.icon}",
+              "           </span>",
+              "-          <span className=\"max-w-full truncate\">{item.label}</span>",
+              "+          <span id={item.id} className=\"max-w-full truncate\">{item.label}</span>",
+              "         </TabsTab>",
+              "       ))}"
+            ]
+          }
+        ]
+      }
+    },
+    "glass-tabs.tsx": {
+      "sha256": "bdc1cba0a954182d64211d828f81fd3192d97e23f7824701e67ca2c7d897f0e6"
+    },
+    "glass-toast.tsx": {
+      "sha256": "bfa578867137449604ff8024be748191409f459d4f006b6c15f7a28b5c9a34f2"
+    },
+    "glass-wave-model.ts": {
+      "sha256": "fc3783318dd216818719805ee6663a3c7fb0ded32fbbc8614b108ce2ea6d1404"
+    },
+    "glass-wave-renderer.ts": {
+      "sha256": "2d7e66e9b28153de88207b2025f0cdf20695613bb02c509ac9b72a10eab41fa6"
+    },
+    "index.ts": {
+      "sha256": "9c10357be58be897610fd6f4b04ceb0c88058c2b084b92f4ce62d869a7a72650"
+    }
+  }
+}

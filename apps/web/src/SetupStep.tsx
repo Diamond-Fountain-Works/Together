@@ -1,15 +1,18 @@
 import React, {useState} from 'react'
 import {Avatar} from './Profiles'
-import {Action} from './Action'
+import {Action,Commands} from './Action'
 import {GlassInput} from './components/liquid-glass/glass-input'
 import {Connection} from './Connection'
 
 const graphemes = typeof Intl.Segmenter==='function' ? new Intl.Segmenter() : null
 
-export function SetupStep({page,send,confirm,text}) {
+import type {ScreenProps} from './bridge'
+import type {ConnectionPage} from './Connection'
+export function SetupStep({page,send,confirm,text}:ScreenProps<{avatar?:string,canCrop:boolean,connection:ConnectionPage,
+  guidance:string,importing:boolean,kind:string,name?:string,paired:boolean,title:string}>) {
   const profile=page.kind==='setupProfile'
   const [name,setName]=useState(page.name??'')
-  const length=Array.from(graphemes?.segment(name)??name).length
+  const length=graphemes ? Array.from(graphemes.segment(name)).length : Array.from(name).length
   const skip=!profile&&!page.paired
   const placeholder=text['copy.guidance.591976fa354e']
   return <div className="editor setup-step">
@@ -19,8 +22,10 @@ export function SetupStep({page,send,confirm,text}) {
       {profile ? <>
         <div className="person">
           <Avatar person={{name,avatar:page.avatar}}/>
-          <Action id="setup.avatar" disabled={page.importing} onClick={()=>send('avatar')}>{text['copy.action.7a7ceed76b69']}</Action>
-          {page.canCrop && <Action id="setup.crop" disabled={page.importing} onClick={()=>send('crop')}>{text['copy.action.c33392c5ea4a']}</Action>}
+          <Commands label={page.title}>
+            <Action id="setup.avatar" disabled={page.importing} onClick={()=>send('avatar')}>{text['copy.action.7a7ceed76b69']}</Action>
+            {page.canCrop && <Action id="setup.crop" disabled={page.importing} onClick={()=>send('crop')}>{text['copy.action.c33392c5ea4a']}</Action>}
+          </Commands>
         </div>
         <p>{page.guidance}</p>
         {page.importing && <progress aria-label={text['status.avatar.savingOriginal']}/>}
@@ -36,7 +41,7 @@ export function SetupStep({page,send,confirm,text}) {
       </>}
     </div>
     <footer>
-      <Action id="setup.back" disabled={page.importing} onClick={()=>send('back',name)}>{text['copy.action.a57b08a480b8']}</Action>
+      <Action plain id="setup.back" disabled={page.importing} onClick={()=>send('back',name)}>{text['copy.action.a57b08a480b8']}</Action>
       <Action id="setup.next" primary disabled={profile&&(!name.trim()||page.importing||length>80)}
         onClick={()=>send('continue',name)}>{skip?text['copy.action.0b4fa4b9e083']:text['copy.action.31fbef162594']}</Action>
     </footer>

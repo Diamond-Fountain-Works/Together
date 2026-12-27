@@ -3,9 +3,9 @@ import {WaveRenderer} from './components/liquid-glass/glass-wave-renderer'
 import {defaultStyle,duration,hexToRgb,lightStyle,rimLumps,singlePalette,waveFront} from './components/liquid-glass/glass-wave-model'
 import {drawDom} from './components/liquid-glass/dom-snapshot'
 
-export function revealWithWave(at, change) {
+export function revealWithWave(at:{x:number,y:number}, change:()=>void) {
   const canvas = document.createElement('canvas')
-  let renderer, changed = false
+  let renderer:WaveRenderer, changed = false
   const close = () => {
     canvas.remove()
     if (renderer?.ok) renderer.dispose()
@@ -21,11 +21,12 @@ export function revealWithWave(at, change) {
     const seconds = duration(style)
     const source = {x:at.x-28, y:at.y-28, w:56, h:56}
     renderer.setSize(w,h)
-    const capture = slot => {
+    const capture = (slot:'content'|'revealed') => {
       const picture = document.createElement('canvas')
       picture.width=w
       picture.height=h
       const ctx = picture.getContext('2d')
+      if(!ctx) throw Error('Canvas unavailable')
       ctx.fillStyle=getComputedStyle(document.documentElement).backgroundColor
       ctx.fillRect(0,0,w,h)
       drawDom(ctx,document.body,{origin:{left:0,top:0},region:{left:0,top:0,right:w,bottom:h}})
@@ -39,7 +40,7 @@ export function revealWithWave(at, change) {
     canvas.className='wave'
     document.body.append(canvas)
     const start = performance.now()
-    function frame(now) {
+    function frame(now:number) {
       const elapsed = (now-start)/1000
       if (!canvas.isConnected || elapsed>=seconds || renderer.lost || innerWidth!==w || innerHeight!==h) return close()
       try {

@@ -294,14 +294,16 @@ internal fun GiftEditor(
     fun stop() {
         if (!recording) return
         recording = false
-        run {
-            val file = recorder.stop()
+        importing = true
+        pendingImport = run {
+            val file = try { recorder.stop() } catch (e: Exception) { importing = false; throw e }
             try {
                 val a = repository.importRecorded(file)
                 audio = a.assetId
                 repository.saveDraft(draft())
             } finally {
                 file.delete()
+                importing = false
             }
         }
     }
@@ -343,128 +345,109 @@ internal fun GiftEditor(
             ?: ZoneId.systemDefault().id
     val used = state.snapshot.giftUsed(me, dayKey(state.now, zone))
     val partner = members(state).firstOrNull { it != me }
-    LaunchedEffect(text, audio, photo) {
+    var sending by remember { mutableStateOf(false) }
+    var closing by remember { mutableStateOf(false) }
+    val length = text.graphemeCount()
+    val invalid = length > 4000 || text.toByteArray().size > 16000
+    LaunchedEffect(text, audio, photo, sending, sent, closing) {
+        if (sent || sending || closing || invalid) return@LaunchedEffect
         delay(350)
-        runCatching { repository.saveDraft(draft()) }
+        try {
+            repository.saveDraft(draft())
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            onError("MEDIA_IO_ERROR")
+        }
     }
     fun close() {
-        pendingImport?.cancel()
-        if (sent) {
-            onClose()
-            return
-        }
+        if (sent || sending || closing) return
+        closing = true
         if (recording) stop()
         run {
-            repository.saveDraft(draft())
-            onClose()
+            try {
+                pendingImport?.join()
+                repository.saveDraft(draft())
+                onClose()
+            } finally { closing = false }
         }
     }
-    FormSheet(
-        R.string.action_send_gift,
-        ::close,
-        "gift.editor",
-        onSave = {
-            repository.sendGift(draft())
-            sent = true
-        },
-        onError = onError,
-        enabled =
-            partner != null &&
-                !used &&
-                !recording &&
-                !importing &&
-                (text.isNotBlank() || photo != null || audio != null),
-        saveLabel = R.string.action_send_with_love,
-    ) {
-        val relation =
-            Relationship.parse(
-                partner?.let { state.snapshot.entities[it]?.fields?.text("relationshipLabel") }
-            )
-        Text(
-            stringResource(
-                when (relation) {
-                    Relationship.BOYFRIEND -> R.string.gift_prompt_boy
-                    Relationship.GIRLFRIEND -> R.string.gift_prompt_girl
-                    else -> R.string.gift_prompt_unknown
-                }
-            )
-        )
-        if (used) Text(stringResource(R.string.gift_quota_used))
-        if (partner == null) Text(stringResource(R.string.guidance_partner_needed))
-        OutlinedTextField(
-            value = text,
-            onValueChange = { text = it },
-            placeholder = { Text(stringResource(R.string.gift_input_hint)) },
-            modifier = Modifier.fillMaxWidth().testTag("gift.text"),
-            minLines = 4,
-            maxLines = 10,
-            isError = text.graphemeCount() > 4000 || text.toByteArray().size > 16000,
-        )
-        Row {
-            OutlinedButton(
-                onClick = { photoPicker.launch(arrayOf("image/*")) },
-                enabled = !recording && !importing,
-            ) {
-                Text(stringResource(R.string.action_add_photo))
+    val session = remember { uid() }
+    val relation = Relationship.parse(partner?.let { state.snapshot.entities[it]?.fields?.text("relationshipLabel") })
+    val prompt = when (relation) {
+        Relationship.BOYFRIEND -> R.string.gift_prompt_boy
+        Relationship.GIRLFRIEND -> R.string.gift_prompt_girl
+        else -> R.string.gift_prompt_unknown
+    }
+    val canSend = partner != null && !used && !sent && !sending && !closing && !invalid && state.canWrite
+    val page = JSONObject().put("kind","giftEditor").put("token", session)
+        .put("title",stringResource(R.string.action_send_gift)).put("prompt",stringResource(prompt))
+        .put("text",text).put("hint",stringResource(R.string.gift_input_hint)).put("counter","$length / 4000")
+        .put("photo",stringResource(R.string.action_add_photo)).put("audio",stringResource(R.string.action_import_audio))
+        .put("record",stringResource(R.string.action_record_audio)).put("stop",stringResource(R.string.action_stop_recording))
+        .put("pause",stringResource(R.string.action_pause)).put("resume",stringResource(R.string.action_resume))
+        .put("save",stringResource(R.string.action_send_with_love)).put("close",stringResource(R.string.action_close))
+        .put("recording",recording).put("paused",paused).put("busy",importing || sending || closing)
+        .put("invalid",invalid).put("hasMedia",photo != null || audio != null).put("canSend",canSend)
+    if (used) page.put("status",stringResource(R.string.gift_quota_used))
+    if (partner == null) page.put("status",stringResource(R.string.guidance_partner_needed))
+    fun handle(raw: String) {
+        val msg = runCatching { JSONObject(raw) }.getOrNull() ?: return
+        if (msg.optString("token") != session || sent || sending || closing) return
+        when (msg.optString("action")) {
+            "text" -> text = msg.optString("value")
+            "close" -> close()
+            "photo" -> if (!recording && !importing) photoPicker.launch(arrayOf("image/*"))
+            "audio" -> if (!recording && !importing) audioPicker.launch(arrayOf("audio/*"))
+            "record" -> if (!recording && !importing) permission.launch(Manifest.permission.RECORD_AUDIO)
+            "stop" -> stop()
+            "pause" -> if (recording) {
+                try {
+                    if (paused) recorder.recorder?.resume() else recorder.recorder?.pause()
+                    paused = !paused
+                } catch (e: Exception) { onError("MICROPHONE_UNAVAILABLE") }
             }
-            TextButton(
-                onClick = { audioPicker.launch(arrayOf("audio/*")) },
-                enabled = !recording && !importing,
-            ) {
-                Text(stringResource(R.string.action_import_audio))
+            "send" -> if (canSend && !recording && !importing && msg.optString("value") == text &&
+                (text.isNotBlank() || photo != null || audio != null)) {
+                sending = true
+                run {
+                    try {
+                        repository.sendGift(draft())
+                        sent = true
+                        onClose()
+                    } finally { sending = false }
+                }
             }
         }
-        if (importing) LinearProgressIndicator(Modifier.fillMaxWidth().testTag("media.importing"))
-        if (!recording)
-            OutlinedButton(
-                onClick = { permission.launch(Manifest.permission.RECORD_AUDIO) },
-                enabled = !importing,
+    }
+    WebSheet(page, "gift.editor", { if (!sending) close() }, nativeContent = {
+        Column {
+            Box(Modifier.weight(1f)) { TogetherWebView(page, receive = ::handle) }
+            if (photo != null || audio != null) Column(
+                Modifier.heightIn(max = 160.dp).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)
             ) {
-                Text(stringResource(R.string.action_record_audio))
-            }
-        else
-            Row {
-                Button(onClick = { stop() }) {
-                    Text(stringResource(R.string.action_stop_recording))
-                }
-                TextButton(
-                    onClick = {
-                        try {
-                            if (paused) recorder.recorder?.resume() else recorder.recorder?.pause()
-                            paused = !paused
-                        } catch (e: Exception) {
-                            onError("MICROPHONE_UNAVAILABLE")
+                photo?.let { id ->
+                    (state.staged[id] ?: state.snapshot.entities[id]?.let(Asset::from))?.let { asset ->
+                        AssetPreview(asset, repository)
+                        Text(
+                            stringResource(R.string.guidance_photo_metadata),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                        TextButton(onClick = { photo = null }) {
+                            Text(stringResource(R.string.action_remove_photo))
                         }
                     }
-                ) {
-                    Text(
-                        stringResource(
-                            if (paused) R.string.action_resume else R.string.action_pause
-                        )
-                    )
                 }
-            }
-        photo?.let { id ->
-            (state.staged[id] ?: state.snapshot.entities[id]?.let(Asset::from))?.let { asset ->
-                AssetPreview(asset, repository)
-                Text(
-                    stringResource(R.string.guidance_photo_metadata),
-                    style = MaterialTheme.typography.bodySmall,
-                )
-                TextButton(onClick = { photo = null }) {
-                    Text(stringResource(R.string.action_remove_photo))
+                audio?.let { id ->
+                    (state.staged[id] ?: state.snapshot.entities[id]?.let(Asset::from))?.let { asset ->
+                        AudioPlayer(repository.mediaFiles.original(asset), onError)
+                        TextButton(onClick = { audio = null }) {
+                            Text(stringResource(R.string.action_remove_audio))
+                        }
+                    }
                 }
             }
         }
-        audio?.let { id ->
-            (state.staged[id] ?: state.snapshot.entities[id]?.let(Asset::from))?.let { asset ->
-                AudioPlayer(repository.mediaFiles.original(asset), onError)
-                TextButton(onClick = { audio = null }) {
-                    Text(stringResource(R.string.action_remove_audio))
-                }
-            }
-        }
-    }
+    }, receive = ::handle)
 }
 
 @Composable
@@ -586,33 +569,33 @@ internal fun GiftReveal(
                         }
                     }
             }
-        Column(
-            Modifier.padding(24.dp).animateContentSize(),
-            verticalArrangement = Arrangement.spacedBy(20.dp),
-        ) {
-            Column(
-                Modifier.weight(1f).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(20.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
+        val letter = JSONObject().put("kind","openedGift").put("token",id)
+            .put("title",stringResource(title)).put("sender",memberName(state,sender))
+            .put("avatar",avatarPreview(state,repository,state.snapshot.entities[sender]))
+            .put("date", displayDateTime(gift.entity.fields.date("sentAt")!!))
+            .put("close",stringResource(R.string.action_close))
+            .put("received",stringResource(R.string.action_gift_received))
+        if (hasText) letter.put("text",gift.entity.fields.text("textContent"))
+        if (!own) letter.put("reply",stringResource(R.string.action_reply_love)).put("ending",
+            stringResource(when (label) {
+                Relationship.BOYFRIEND -> R.string.gift_ending_boy
+                Relationship.GIRLFRIEND -> R.string.gift_ending_girl
+                else -> R.string.gift_ending_unknown
+            }))
+        Column {
+            Box(Modifier.weight(1f)) {
+                TogetherWebView(letter) { raw ->
+                    val command = runCatching { JSONObject(raw) }.getOrNull() ?: return@TogetherWebView
+                    if (opened && command.optString("token") == id) when (command.optString("action")) {
+                        "reply" -> if (!own) onReply(id)
+                        "close" -> onClose()
+                        else -> Unit
+                    }
+                }
+            }
+            if (photo != null || gift.entity.fields.id("audioAssetId") != null) Column(
+                Modifier.heightIn(max = 200.dp).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)
             ) {
-                Text(stringResource(title), style = MaterialTheme.typography.headlineSmall)
-                ProfileAvatar(sender, state, repository)
-                Text(memberName(state, sender))
-                Text(
-                    Instant.ofEpochMilli(gift.entity.fields.date("sentAt")!!)
-                        .atZone(ZoneId.systemDefault())
-                        .toLocalDateTime()
-                        .toString(),
-                    style = MaterialTheme.typography.labelMedium,
-                )
-                // Private content and its semantics are constructed only after explicit
-                // Open.
-                if (hasText)
-                    Text(
-                        gift.entity.fields.text("textContent").orEmpty(),
-                        style = MaterialTheme.typography.bodyLarge,
-                        modifier = Modifier.testTag("gift.privateText"),
-                    )
                 gift.entity.fields
                     .id("audioAssetId")
                     ?.let { state.snapshot.entities[it]?.let(Asset::from) }
@@ -640,31 +623,6 @@ internal fun GiftReveal(
                             Text(stringResource(R.string.action_save_photo))
                         }
                     } else Text(stringResource(R.string.status_media_pending))
-                }
-                if (!own)
-                    Text(
-                        stringResource(
-                            when (label) {
-                                Relationship.BOYFRIEND -> R.string.gift_ending_boy
-                                Relationship.GIRLFRIEND -> R.string.gift_ending_girl
-                                else -> R.string.gift_ending_unknown
-                            }
-                        ),
-                        color = MaterialTheme.colorScheme.primary,
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-            }
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (!own)
-                    TextButton(onClick = { onReply(id) }) {
-                        Text(stringResource(R.string.action_reply_love))
-                    }
-                Button(onClick = onClose, modifier = Modifier.testTag("gift.received")) {
-                    Text(stringResource(R.string.action_gift_received))
                 }
             }
         }

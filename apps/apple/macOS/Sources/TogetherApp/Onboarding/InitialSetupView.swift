@@ -45,12 +45,8 @@ struct InitialSetupView: View {
                     step = next ? 4 : 2
                 }.togetherSheetSize(width: 620, height: 580)
             default:
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 22) {
-                        Text(Copy.text("copy.emotional.acd76b74d637")).font(.title2.weight(.semibold))
-                        GiftComposerView(model: model, setup: true) { model.finishSetup() }
-                    }.togetherPadding(32)
-                }.togetherSheetSize(width: 620, height: 580)
+                GiftComposerView(model: model, setup: true) { model.finishSetup() }
+                    .togetherSheetSize(width: 620, height: 580)
             }
         }
         .onAppear {

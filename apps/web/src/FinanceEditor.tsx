@@ -1,70 +1,38 @@
+import type {Confirmation,ScreenProps,FormProjection,ChoiceOption,Fields} from './bridge'
+import {useEditorDraft} from './useEditorDraft'
+import {useTheme} from './display'
 import React, {useEffect, useRef, useState} from 'react'
-import {Action, ConfirmAction} from './Action'
-import {GlassDialog, GlassDialogContent, GlassDialogTitle, GlassDialogTrigger,
-  GlassDialogFooter, GlassDialogClose} from './components/liquid-glass/glass-dialog'
+import {Action, Commands, ConfirmAction} from './Action'
+import {Choice} from './Choice'
 import {GlassInput} from './components/liquid-glass/glass-input'
 import {GlassSelect} from './components/liquid-glass/glass-select'
 import {GlassTabs} from './components/liquid-glass/glass-tabs'
 import {DateField} from './DateField'
-import {Switch} from './components/liquid-glass/controls/Switch'
+import {Checkbox} from './components/liquid-glass/controls/Checkbox'
 
 const monthlyDays = Array.from({length:31},(_,i)=>({value:String(i+1),label:String(i+1)}))
 const quoteKeys = ['original','actualCNY','rate','source','quoted']
-const quote = draft => Object.fromEntries(quoteKeys.map(key=>[key,draft[key]??'']))
+const quote = (draft:Fields) => Object.fromEntries(quoteKeys.map(key=>[key,draft[key]??'']))
 
-function Currency({value,options,change,text}) {
-  const [open,setOpen] = useState(false)
-  const [query,search] = useState('')
-  const selected = options.find(o=>o.value===value)
-  const results = options.filter(o=>o.label.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))
-  const title = text['finance.amount.currency']
-  return <div className="currency">
-    <span>{title}</span>
-    <GlassDialog open={open} onOpenChange={next=>{setOpen(next);if(next)search('')}}>
-      <GlassDialogTrigger size="lg" pull={false} id="finance.currency.open" aria-label={title+' '+value}>
-        {selected?.label ?? value} <span aria-hidden="true">⌄</span>
-      </GlassDialogTrigger>
-      <GlassDialogContent className="currency-dialog">
-        <GlassDialogTitle>{title}</GlassDialogTitle>
-        <div className="currency-search">
-          <input id="finance.currency.search" type="search" autoComplete="off" spellCheck={false}
-            aria-label={text['finance.currency.search']} placeholder={text['finance.currency.search']}
-            value={query} onChange={event=>search(event.target.value)}
-            onKeyDown={event=>{
-              if(event.key==='Enter'){
-                event.preventDefault()
-                if(!event.nativeEvent.isComposing && results.length===1) {change(results[0].value);setOpen(false)}
-              }
-            }}/>
-        </div>
-        <div className="currencies" key={query}>
-          {results.map(o=><button type="button" key={o.value} id={'finance.currency.'+o.value}
-            aria-pressed={value===o.value} onClick={()=>{change(o.value);setOpen(false)}}>
-            {o.label}<span aria-hidden="true">{o.value===value?'✓':''}</span>
-          </button>)}
-          {!results.length && <p role="status">{text['finance.empty.currency']}</p>}
-        </div>
-        <GlassDialogFooter><GlassDialogClose>{text['copy.action.2cd0f3be8738']}</GlassDialogClose></GlassDialogFooter>
-      </GlassDialogContent>
-    </GlassDialog>
-  </div>
-}
-
-export function FinanceEditor({page,text,send}) {
+export function FinanceEditor({page,text,send}:ScreenProps<FormProjection & {
+  title:string,options:Record<string,ChoiceOption[]>,active:boolean,monthLabel:string,busy:boolean,error:string,
+  details:string[],rows:Fields[],preview:string[],revision:string,allowOpeningNotes?:boolean,manageBill?:boolean,
+  canRemoveEntry?:boolean,skipProvisionalOnly?:boolean,supportsNotifications?:boolean
+}>) {
+  const theme=useTheme()
   const {type,editing,options,token}=page
-  const [draft,setDraft]=useState(page.values)
-  const [request,confirm]=useState(null)
-  const quotes=useRef(new Map())
+  const {draft,setDraft,quotes}=useEditorDraft(page,send)
+  const [request,confirm]=useState<Confirmation|null>(null)
   const monetary=!!options.currency && type!=='card'
   const foreign=draft.currency!=='CNY'
   const history=type==='history'
   const expense=type==='expense'
   const bill=type==='bill'
   const scope=draft.scope
-  const dispatch=(action,value='')=>send(action,value,{...draft,token})
-  const update=key=>value=>setDraft(prev=>({...prev,[key]:String(value??'')}))
-  const changeCurrency=currency=>{
-    if(currency===draft.currency) return
+  const dispatch=(action:string,value='')=>send(action,value,draft)
+  const update=(key:string)=>(value:unknown)=>setDraft(prev=>({...prev,[key]:String(value??'')}))
+  const changeCurrency=(currency:string|null)=>{
+    if(!currency || currency===draft.currency) return
     if(!monetary) return update('currency')(currency)
     quotes.current.set(draft.currency,quote(draft))
     const restored=quotes.current.get(currency) ?? quote({quoted:page.values.quoted})
@@ -74,19 +42,19 @@ export function FinanceEditor({page,text,send}) {
   const revision=JSON.stringify({...quote(draft),currency:draft.currency,payment:draft.payment,cardId:draft.cardId})
   useEffect(()=>{
     if(!monetary) return
-    const timer=setTimeout(()=>send('preview','',{...JSON.parse(revision),revision,token}),100)
+    const timer=setTimeout(()=>send('preview','',{...JSON.parse(revision),revision}),100)
     return ()=>clearTimeout(timer)
   },[revision,token,monetary,send])
   useEffect(()=>{
-    function escape(event) {
+    function escape(event:KeyboardEvent) {
       if(event.key==='Escape' && !event.defaultPrevented && !event.isComposing &&
-         !document.querySelector('[role=dialog],[role=alertdialog],[aria-expanded=true]')) send('cancel','',{token})
+         !document.querySelector('[role=dialog],[role=alertdialog],[aria-expanded=true]')) send('cancel')
     }
     window.addEventListener('keydown',escape)
     return ()=>window.removeEventListener('keydown',escape)
   },[send,token])
 
-  const input=(key,label,props={})=>{
+  const input=(key:string,label:string,props:Partial<React.ComponentProps<typeof GlassInput>>={})=>{
     const id=props.id??'finance.'+key
     return <div className="money-input">
       <label htmlFor={id}>{label}</label>
@@ -94,15 +62,17 @@ export function FinanceEditor({page,text,send}) {
         value={draft[key]??''} onValueChange={update(key)} {...props}/>
     </div>
   }
-  const choice=(key,label,list=options[key])=><GlassSelect key={key} className={'w-full select-'+key} label={label}
+  const choice=(key:string,label:React.ReactNode,list=options[key])=><Choice key={key} className={'w-full select-'+key} label={label}
     name={key} options={list} value={draft[key]} onValueChange={update(key)}/>
-  const day=(key,label)=>choice(key,label,monthlyDays)
-  const toggle=(key,label)=><Switch color="#ae335a" theme={matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'}
+  const day=(key:string,label:React.ReactNode)=>choice(key,label,monthlyDays)
+  const flag=(key:string,label:string)=><Checkbox color="#ae335a" theme={theme}
     label={label} checked={draft[key]==='true'} onChange={update(key)}/>
-  const reel=(key,label,mode)=><DateField key={key} label={label} mode={mode} value={draft[key]}
+  const reel=(key:string,label:string,mode:'date'|'time'|'datetime'='date')=><DateField key={key} label={label} mode={mode} value={draft[key]}
     change={update(key)} expanded={key==='time'||key==='start'}/>
-  const currency=options.currency && <Currency value={draft.currency} options={options.currency} change={changeCurrency} text={text}/>
-  const remove=(subject,id='')=><Action className="remove" onClick={()=>confirm({
+  const currency=options.currency && <GlassSelect className="currency w-full" controlId="finance.currency"
+    label={text['finance.amount.currency']} value={draft.currency} options={options.currency}
+    search={text['finance.currency.search']} empty={text['finance.empty.currency']} onValueChange={changeCurrency}/>
+  const remove=(subject:string,id='')=><Action plain className="remove" onClick={()=>confirm({
     action:id?'removeCard':'delete',id,label:text['copy.action.2f9daa828907'],subject
   })}>{text['copy.action.2f9daa828907']}</Action>
   const hasTitle=expense||bill||type==='event'
@@ -141,27 +111,27 @@ export function FinanceEditor({page,text,send}) {
       {draft.date && (draft.fixedDate==='true' ? <small>{text['finance.field.date']} · {draft.date}</small> : reel('date',text['finance.field.date']))}
       {(expense||bill) && input('category',text['finance.field.category'])}
       {options.event && choice('event',text['finance.events.title'])}
-      {(['expense','deposit','event'].includes(type) || (type==='opening'&&page.android)) && <textarea id="finance.notes" rows={3}
+      {(['expense','deposit','event'].includes(type) || (type==='opening'&&page.allowOpeningNotes)) && <textarea id="finance.notes" rows={3}
         placeholder={text['copy.guidance.daede9881787']} aria-label={text['copy.guidance.daede9881787']}
         value={draft.notes} onChange={e=>update('notes')(e.target.value)}/>}
       {bill && !editing && <>
         {day('day',text['finance.bill.day'])}
-        {draft.day>28 && <small>{text['finance.bill.shortMonth']}</small>}
+        {Number(draft.day)>28 && <small>{text['finance.bill.shortMonth']}</small>}
         {input('zone',text['finance.field.timeZone'])}
-        {toggle('customStart',text['finance.bill.customStart'])}
+        {flag('customStart',text['finance.bill.customStart'])}
         {draft.customStart==='true' && reel('start',text['finance.bill.startMonth'])}
-        {toggle('specificTime',text['finance.bill.specificTime'])}
+        {flag('specificTime',text['finance.bill.specificTime'])}
         {draft.specificTime==='true' && reel('time',text['finance.bill.time'],'time')}
       </>}
-      {page.android && bill && editing && <div className="person">
-        <Action onClick={()=>dispatch('forecast')}>{text['finance.bill.editOccurrence']}</Action>
-        <Action onClick={()=>dispatch(page.active?'pause':'resume')}>
+      {page.manageBill && bill && editing && <div className="person">
+        <Action plain onClick={()=>dispatch('forecast')}>{text['finance.bill.editOccurrence']}</Action>
+        <Action plain onClick={()=>dispatch(page.active?'pause':'resume')}>
           {page.active?text['finance.bill.pause']:text['finance.bill.resume']}
         </Action>
       </div>}
-      {!page.readOnly && editing && (expense||type==='event'||(page.android&&['bill','opening','deposit'].includes(type))) && <div className="person">
-        {draft.status==='provisional' && <Action id="expense.confirm" onClick={()=>dispatch('reconcile')}>{text['finance.review.correct']}</Action>}
-        {expense && (!page.android||draft.status==='provisional') && <Action onClick={()=>dispatch('skip')}>{text['finance.review.skipped']}</Action>}
+      {!page.readOnly && editing && (expense||type==='event'||page.canRemoveEntry) && <div className="person">
+        {draft.status==='provisional' && <Action plain id="expense.confirm" onClick={()=>dispatch('reconcile')}>{text['finance.review.correct']}</Action>}
+        {expense && (!page.skipProvisionalOnly||draft.status==='provisional') && <Action plain onClick={()=>dispatch('skip')}>{text['finance.review.skipped']}</Action>}
         {remove([page.values.title,page.values.date,page.values.original,page.values.currency].filter(Boolean).join(' · '))}
       </div>}
       {type==='settings' && <>
@@ -170,15 +140,15 @@ export function FinanceEditor({page,text,send}) {
             {value:'personal',label:text['finance.cycle.personal']}]} value={scope} onValueChange={update('scope')}/>
         </div>
         {day(scope+'Day',text['finance.cycle.startDay'])}
-        {draft[scope+'Day']>28 && <small>{text['finance.cycle.guidance']}</small>}
+        {Number(draft[scope+'Day'])>28 && <small>{text['finance.cycle.guidance']}</small>}
         {input(scope+'Zone',text['finance.field.timeZone'])}
         {scope==='personal' && <>
-          {toggle('salaryEnabled',text['finance.cycle.salaryDay'])}
+          {flag('salaryEnabled',text['finance.cycle.salaryDay'])}
           {draft.salaryEnabled==='true' && day('salaryDay',<span className="sr-only">{text['finance.cycle.salaryDay']}</span>)}
-          {toggle('planEnabled',text['finance.cycle.depositDay'])}
+          {flag('planEnabled',text['finance.cycle.depositDay'])}
           {draft.planEnabled==='true' && day('planDay',<span className="sr-only">{text['finance.cycle.depositDay']}</span>)}
         </>}
-        {!page.android && toggle('notifications',text['finance.notifications.enable'])}
+        {page.supportsNotifications!==false && flag('notifications',text['finance.notifications.enable'])}
         <div className="person"><strong>{text['finance.cards.title']}</strong>
           <Action id="finance.card.new" onClick={()=>dispatch('card')}>{text['finance.cards.new']}</Action>
         </div>
@@ -189,23 +159,23 @@ export function FinanceEditor({page,text,send}) {
         {choice('holder',text['finance.cards.holder'])}
         {choice('kind',text['finance.cards.kind'])}
         {input('lastFour',text['finance.cards.lastFour'],{id:'finance.card.lastFour',inputMode:'numeric',maxLength:4})}
-        {toggle('hasCurrency',text['finance.cards.optionalCurrency'])}
+        {flag('hasCurrency',text['finance.cards.optionalCurrency'])}
         {draft.hasCurrency==='true' && currency}
-        {toggle('shared',text['finance.cards.shared'])}
+        {flag('shared',text['finance.cards.shared'])}
         {draft.shared!=='true' && page.values.shared==='true' && <small>{text['finance.cards.privacy']}</small>}
       </>}
       {history && !page.rows.length && <p className="empty">{text['finance.empty.changes']}</p>}
       {page.rows.map(row=><section className="summary" key={row.id}>
         <strong>{row.title}</strong><small>{row.date}</small><p>{row.detail}</p>
-        {row.editable==='true' && <div className="person">
-          <Action onClick={()=>dispatch('card',row.id)}>{text['copy.action.051836569928']}</Action>
+        {row.editable==='true' && <Commands label={row.title}>
+          <Action plain onClick={()=>dispatch('card',row.id)}>{text['copy.action.051836569928']}</Action>
           {remove(row.title,row.id)}
-        </div>}
+        </Commands>}
       </section>)}
     </fieldset></div>
     {page.error && <p role="alert" id="finance.editor.error">{page.error}</p>}
     <footer>
-      <Action id="sheet.cancel" disabled={page.busy} onClick={()=>send('cancel','',{token})}>
+      <Action plain id="sheet.cancel" disabled={page.busy} onClick={()=>send('cancel')}>
         {history?text['copy.action.3fd47edce45b']:text['copy.action.2cd0f3be8738']}
       </Action>
       {!history && <Action primary id="finance.save" disabled={invalid} onClick={()=>dispatch('save')}>{text['copy.action.a3030bf8f16d']}</Action>}

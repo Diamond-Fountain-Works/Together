@@ -11,7 +11,7 @@ struct WorkspaceHost: View {
 
     private struct Person: Encodable {
         let name, role, status: String
-        let online: Bool
+        let online, placeholder: Bool
         let avatar: String?
     }
 
@@ -68,7 +68,7 @@ struct WorkspaceHost: View {
         let status = profile == nil ? missing : online ? "copy.status.0d21bd52022c" : "status.connection.offline"
         let preview = profile?.avatarAssetId.flatMap { previews[$0] } ?? profile?.avatarData?.base64EncodedString()
         return Person(name: profile?.displayName ?? Copy.text(fallback), role: profile?.role.rawValue ?? "unknown",
-                      status: Copy.text(status), online: online, avatar: preview)
+                      status: Copy.text(status), online: online, placeholder: profile == nil, avatar: preview)
     }
 
     private func page(_ people: [Person]) -> Page {
@@ -79,7 +79,8 @@ struct WorkspaceHost: View {
                 canRemove: profile?.avatarData != nil || profile?.avatarAssetId != nil, importing: model.importingMedia)
         }
         let index = model.engine.workspace, upcoming = model.upcomingTasks
-        var page = Page(kind: "home", people: people,
+        let waitingForPartner = model.engine.context.peer == nil && model.engine.partnerProfile == nil
+        var page = Page(kind: "home", people: waitingForPartner ? [people[0]] : people,
                         counts: ["pending": index.pending.count, "upcoming": upcoming.count, "wishes": index.remaining])
         page.upcoming = upcoming.prefix(3).map { task in
             ["id": task.id.uuidString, "title": task.title, "date": task.dueAt.map { Copy.date($0) } ?? ""]
@@ -108,7 +109,7 @@ struct WorkspaceHost: View {
             }
         } else {
             switch command["action"] {
-            case "pending", "upcoming": model.taskSearch = ""; model.openPlans(.tasks)
+            case "pending", "upcoming": model.openPlans(.tasks)
             case "wishes": model.openPlans(.wishes)
             case "task":
                 if let id = UUID(uuidString: value), model.upcomingTasks.prefix(3).contains(where: { $0.id == id }) {

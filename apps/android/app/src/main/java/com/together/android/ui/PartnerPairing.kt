@@ -55,7 +55,8 @@ internal fun connectionPage(state: TogetherRepository.State, repository: Togethe
         stage !in setOf("creating", "connecting", "joining", "authenticating", "confirming", "syncing", "waiting")
     var pasted by remember { mutableStateOf<JSONObject?>(null) }
     val revocable = mutableSetOf<String>()
-    val data = JSONObject().put("kind","connection").put("android", true).put("state",context.getString(connectionStatus(state)))
+    val data = JSONObject().put("kind","connection").put("canCancelVerification", false)
+        .put("canRetryConnection", true).put("showPath", true).put("invitationLimit", if (native == null) 64 else null).put("state",context.getString(connectionStatus(state)))
         .put("online",state.connection == "connected").put("paired", auth != null).put("canJoin",canJoin)
         .put("busy",stage in setOf("creating","connecting","joining","authenticating","confirming","syncing"))
         .put("retry",context.getString(R.string.action_retry))

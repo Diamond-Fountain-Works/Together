@@ -1,9 +1,57 @@
 {
   "version": 2,
   "entries": {
+    "workspace.invalidPage": {
+      "category": "Error",
+      "context": "apps/web/src/bridge.ts",
+      "review": "review_required",
+      "reason": "Shared workspace recovery and paging.",
+      "textSHA256": "afd4536f6f1f786252ecd52f1af96c67827c9a755ab2ece9e2a7063f59e2695e",
+      "translationSHA256": {
+        "zh-Hans": "afd4536f6f1f786252ecd52f1af96c67827c9a755ab2ece9e2a7063f59e2695e",
+        "en": "2e91bb317c84a1bc01c5fc9ae34f6d19fc70f0f37b460a5555dd1685f788d8e2"
+      },
+      "localizationReview": "Pending bilingual review."
+    },
+    "workspace.more": {
+      "category": "Action",
+      "context": "apps/web/src/useVisibleRows.tsx",
+      "review": "review_required",
+      "reason": "Shared workspace recovery and paging.",
+      "textSHA256": "331af79f34e7a551441d0aa5c2a4eebaccea5f2a3db89f87bad09d66080fc384",
+      "translationSHA256": {
+        "zh-Hans": "331af79f34e7a551441d0aa5c2a4eebaccea5f2a3db89f87bad09d66080fc384",
+        "en": "f5c9bd131486e793ee105bd81f001fc25cdc2dac9c1d9f636ac7d43a10efc7e6"
+      },
+      "localizationReview": "Pending bilingual review."
+    },
+    "sync.review.newer": {
+      "category": "Action",
+      "context": "apps/apple/macOS/Sources/TogetherApp/Views/SharedChangeHistoryView.swift",
+      "review": "review_required",
+      "reason": "Shared workspace recovery and paging.",
+      "textSHA256": "2a55c0f908c53c17f877dce4f6ce6034439480d718cf601fe098c82643a270f9",
+      "translationSHA256": {
+        "zh-Hans": "2a55c0f908c53c17f877dce4f6ce6034439480d718cf601fe098c82643a270f9",
+        "en": "718c45696575a3aae41c3701a734767de3f3d1d7658c292804a6e3e90b1ce3a5"
+      },
+      "localizationReview": "Pending bilingual review."
+    },
+    "sync.review.older": {
+      "category": "Action",
+      "context": "apps/apple/macOS/Sources/TogetherApp/Views/SharedChangeHistoryView.swift",
+      "review": "review_required",
+      "reason": "Shared workspace recovery and paging.",
+      "textSHA256": "89ad5afafbdc39d505d3674f970484dba4304af098f60cec1f66ae324ac3b1b9",
+      "translationSHA256": {
+        "zh-Hans": "89ad5afafbdc39d505d3674f970484dba4304af098f60cec1f66ae324ac3b1b9",
+        "en": "03281c889c2869e091390f9ad5dd13f0f0e46b42c9c4698f857902451deb3450"
+      },
+      "localizationReview": "Pending bilingual review."
+    },
     "finance.empty.currency": {
       "category": "Empty State",
-      "context": "apps/web/src/FinanceEditor.jsx",
+      "context": "apps/web/src/FinanceEditor.tsx",
       "review": "review_required",
       "reason": "Currency search returned no matches.",
       "textSHA256": "1e7562302ec96630d45ca70aeafb20a25a12308daf581c309a7c22194eaedf9a",
@@ -15,7 +63,7 @@
     },
     "finance.deposit.edit": {
       "category": "Action",
-      "context": "apps/web/src/FinanceEditor.jsx",
+      "context": "apps/web/src/FinanceEditor.tsx",
       "review": "review_required",
       "reason": "Editing an existing reserve deposit.",
       "textSHA256": "e1154a7d5213ef7a6d4948182ea44635dd9a437e4e121b978f69d8fd3ce70225",
@@ -27,7 +75,7 @@
     },
     "setup.slide.open": {
       "category": "Action",
-      "context": "apps/web/src/main.jsx",
+      "context": "apps/web/src/main.tsx",
       "review": "review_required",
       "reason": "First launch slider label and keyboard action.",
       "textSHA256": "ccf28fecca4e0adc82b15a88acbeed5c54d1175afe90ecca8e528a60fedf4b39",

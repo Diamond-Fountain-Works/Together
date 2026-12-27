@@ -323,7 +323,7 @@ import TogetherCore
         return button
     }
     private func checkDeviceToggle(_ id: String) {
-        let toggle = app.checkBoxes[id]
+        let toggle = app.descendants(matching: .any)[id].descendants(matching: .checkBox).firstMatch
         XCTAssertTrue(toggle.waitForExistence(timeout: 8))
         for _ in 0..<6 where !toggle.isHittable { app.sheets.firstMatch.scrollViews.firstMatch.scroll(byDeltaX: 0, deltaY: -220) }
         toggle.click()

@@ -121,7 +121,6 @@ enum AppSheet: Identifiable {
     var financialNotificationTask: Task<Void, Never>?
     @Published var taskFilter: TaskListFilter = .pending
     // React filters locally. Retain the query for navigation without publishing the whole list per keystroke.
-    var taskSearch = ""
     @Published var taskScrollAnchors: [TaskListFilter: UUID] = [:]
     @Published var grantScrollAnchor: String?
     @Published var sheet: AppSheet?

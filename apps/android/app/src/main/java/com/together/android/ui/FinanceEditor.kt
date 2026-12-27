@@ -76,7 +76,9 @@ private class FinanceEditor(
         JSONObject().put("kind", "financeEditor").put("type", type).put("token", uid()).put("title", text(title))
             .put("values", values).put("options", options).put("editing", editing)
             .put("details", JSONArray()).put("rows", JSONArray()).put("preview", JSONArray())
-            .put("readOnly", !initial.canWrite).put("android", true)
+            .put("readOnly", !initial.canWrite).put("allowOpeningNotes", true)
+            .put("manageBill", type == "bill").put("canRemoveEntry", type in setOf("bill", "opening", "deposit"))
+            .put("skipProvisionalOnly", true).put("supportsNotifications", false)
 
     private fun nextDue(): FinanceMonth {
         val bill = requireNotNull(entry)

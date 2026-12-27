@@ -21,7 +21,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 @Composable
-private fun avatarPreview(state: TogetherRepository.State, repository: TogetherRepository, profile: ProjectedEntity?,
+internal fun avatarPreview(state: TogetherRepository.State, repository: TogetherRepository, profile: ProjectedEntity?,
     id: String? = profile?.fields?.id("avatarAssetId"), cleared: Boolean = false): String? {
     val asset = id?.let { state.staged[it] ?: state.snapshot.entities[it]?.let(Asset::from) }
     val legacy = if (cleared) null else profile?.fields?.get("avatarData")
@@ -54,6 +54,7 @@ private fun people(state: TogetherRepository.State, repository: TogetherReposito
     for (id in members(state).sortedByDescending { it == state.descriptor?.userId }) {
         val p = state.snapshot.entities[id]
         result.put(JSONObject().put("name",memberName(state,id)).put("avatar",avatarPreview(state,repository,p))
+            .put("placeholder",p?.fields?.text("displayName") == null)
             .put("role",p?.fields?.text("relationshipLabel") ?: "unknown"))
     }
     return result

@@ -162,6 +162,8 @@ struct SharedChangeHistoryView: View {
   @State private var events: [ChangeEvent] = []
   @State private var state = ChangeReviewState()
   @State private var domain = ChangeDomain.all
+  @State private var offset = 0
+  private static let pageSize = 16
   @State private var loading = true
   init(model: ApplicationModel) {
     self.model = model
@@ -183,22 +185,30 @@ struct SharedChangeHistoryView: View {
     let filterLabel = Copy.text("finance.filter.all")
     let options = ChangeDomain.allCases.map { ["value": $0.rawValue, "label": $0.title] }
     let domain: String
-    let loading, reviewed: Bool
+    let newer = Copy.text("sync.review.newer"), older = Copy.text("sync.review.older")
+    let offset: Int
+    let more, loading, reviewed: Bool
     let rows: [Row]
   }
   var body: some View {
     let request = model.sheet?.id
-    let visible = events.filter(domain.includes)
+    let matching = events.filter(domain.includes)
+    let index = min(offset, max(0, matching.count - 1) / Self.pageSize)
+    let visible = matching.dropFirst(index * Self.pageSize).prefix(Self.pageSize)
     let ids = visible.map(\.id)
-    let page = Page(domain: domain.rawValue, loading: loading, reviewed: ids.allSatisfy { state.dispositions[$0] == .reviewed },
+    let page = Page(domain: domain.rawValue, offset: index, more: (index + 1) * Self.pageSize < matching.count, loading: loading, reviewed: ids.allSatisfy { state.dispositions[$0] == .reviewed },
                     rows: visible.map(row))
     TogetherWebView(page: page) { command in
       guard let request, model.sheet?.id == request else { return }
       let target = command["value"] ?? ""
       switch command["action"] {
       case "close": model.dismissSheet()
-      case "domain": if let next = ChangeDomain(rawValue: target) { domain = next }
+      case "domain": if let next = ChangeDomain(rawValue: target) { domain = next; offset = 0 }
+      case "newer" where !loading && index > 0: offset = index - 1
+      case "older" where !loading && page.more: offset = index + 1
       case "review" where !loading && !page.reviewed:
+        guard let submitted = try? JSONDecoder().decode([String].self, from: Data(target.utf8)),
+              submitted == page.rows.map(\.id) else { return }
         Task {
           do {
             try await model.changeReview.mark(ids, as: .reviewed)
@@ -211,7 +221,7 @@ struct SharedChangeHistoryView: View {
     }.togetherSheetSize(width: 700, height: 660)
     .togetherTask(id: model.engine.changeNumber) {
       do {
-        events = try await model.changeReview.events(context: model.engine.context)
+        events = try await model.changeReview.events(context: model.engine.context, limit: Int.max)
         state = try await model.changeReview.state()
         loading = false
       } catch {

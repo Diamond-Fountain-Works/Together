@@ -6,6 +6,7 @@ struct GiftRevealView: View {
     let giftIds: [UUID]
     var automatic: Bool = false
     @State private var index = 0
+    @State private var portrait: (sender: UUID, image: String?)?
     @State private var openedID: UUID?
     private var opened: Bool { openedID != nil && openedID == gift?.id }
     @TogetherMotionPreference private var reduceMotion
@@ -32,85 +33,64 @@ struct GiftRevealView: View {
                     }
                 }.id(gift.id).togetherSheetSize(width: 660, height: 510)
             } else if let gift {
-                HStack {
-                    Text(title).font(.caption).foregroundColor(.secondary)
-                    Spacer()
-                    TogetherIconButton(Copy.text("copy.action.3fd47edce45b"), systemImage: TogetherSymbols.name("xmark")) { close() }
-                        .labelStyle(.iconOnly).togetherTouchTarget().buttonStyle(.plain).keyboardShortcut(.cancelAction).accessibilityIdentifier("gift.close")
-                }.togetherPadding(24)
-                ScrollView {
-                    VStack(spacing: 22) {
-                        Image(systemName: TogetherSymbols.name("heart.fill"))
-                            .font(.system(size: 42, weight: .ultraLight)).foregroundColor(TogetherTheme.rose)
-                            .accessibilityHidden(true)
-                        GiftContentsView(model: model, gift: gift)
-                        Text(LoveCopy.ending(sender: role(gift))).font(.callout.weight(.light)).foregroundColor(TogetherTheme.rose).padding(.top, 12)
-                        #if os(iOS)
-                        giftActions(gift)
-                        #endif
-                    }.togetherHorizontalPadding(36).padding(.bottom, 28).frame(maxWidth: .infinity)
-                }.frame(minHeight: TogetherPlatform.giftContentMinimumHeight, maxHeight: 500)
-                #if os(macOS)
-                giftActions(gift)
-                #endif
+                TogetherWebView(page: letter(gift)) { command in
+                    guard case .giftReveal = model.sheet, openedID == gift.id, self.gift?.id == gift.id,
+                          command["token"] == gift.id.uuidString else { return }
+                    switch command["action"] {
+                    case "close": close()
+                    case "previous" where index > 0: change(-1)
+                    case "next" where index + 1 < gifts.count: change(1)
+                    case "reply" where gift.recipientId == model.engine.identity.descriptor.userId: model.reply(to: gift.id)
+                    default: break
+                    }
+                }.id("opened-" + gift.id.uuidString)
+                .togetherTask(id: gift.id) {
+                    let image = await model.avatarPreview(model.engine.snapshot.profiles[gift.senderId])
+                    if !Task.isCancelled { portrait = (gift.senderId, image) }
+                }
+                if gift.audioAssetId != nil || gift.photoAssetId != nil {
+                    ScrollView { GiftMediaView(model: model, gift: gift).padding(.horizontal, 24) }.frame(maxHeight: 200)
+                }
             } else {
                 TogetherEmptyState(Copy.text("copy.empty_state.7ff1ed89807d"), systemImage: TogetherSymbols.name("envelope"))
                 Button(Copy.text("copy.action.3fd47edce45b")) { close() }.togetherPadding(24)
             }
         }
-        .togetherSheetSize(width: 660)
-        .background(LinearGradient(gradient: Gradient(colors: [TogetherTheme.rose.opacity(0.12), .clear]), startPoint: .topLeading, endPoint: .bottomTrailing))
+        .togetherSheetSize(width: 660, height: 510)
         .onAppear {
             model.giftRevealDidAppear(automatic: automatic)
             if automatic { for gift in gifts { model.perform { try model.engine.markGiftPresented(gift.id, automatic: true) } } }
         }
     }
-    private func giftActions(_ gift: DailyLoveGift) -> some View {
-        VStack(spacing: 14) {
-            if gifts.count > 1 {
-                HStack {
-                    Button(Copy.text("copy.action.d77339465930")) { change(-1) }.disabled(index == 0)
-                    Spacer()
-                    Text(Copy.format("copy.guidance.f7fe73b265ee", String(index + 1), String(gifts.count))).font(.caption.monospacedDigit()).foregroundColor(.secondary)
-                    Spacer()
-                    Button(Copy.text("copy.action.eca2213cf87f")) { change(1) }.disabled(index >= gifts.count - 1)
-                }
-            }
-            TogetherAdaptiveStack(spacing: 12, desktop: .init()) {
-                if gift.recipientId == model.engine.identity.descriptor.userId {
-                    Button(Copy.text("copy.emotional.8bd6be42784c")) { model.reply(to: gift.id) }.togetherTouchTarget()
-                }
-                #if os(macOS)
-                Spacer()
-                #endif
-                Button(Copy.text("copy.emotional.b26ee65bfb3b")) { close() }
-                    .togetherProminentButton().togetherLargeControl().togetherTouchTarget()
-                    .keyboardShortcut(.defaultAction).accessibilityIdentifier("gift.received")
-            }
-            if model.engine.hasSentGift(on: model.currentDate), gift.recipientId == model.engine.identity.descriptor.userId {
-                Text(Copy.text("copy.emotional.13049016bf03")).font(.caption).foregroundColor(.secondary)
-            }
-        }.togetherPadding(24).togetherMaterialSurface()
-            .transition(.opacity).togetherAnimation(reduceMotion ? nil : .easeOut(duration: 0.25).delay(0.22), value: opened)
+    private struct Letter: Encodable {
+        let kind = "openedGift", received = Copy.text("copy.emotional.b26ee65bfb3b")
+        let close = Copy.text("copy.action.3fd47edce45b")
+        let previous = Copy.text("copy.action.d77339465930"), next = Copy.text("copy.action.eca2213cf87f")
+        let token, title, sender, date, ending: String
+        let avatar, text, reply, status, position: String?
+        let first, last: Bool
+    }
+    private func letter(_ gift: DailyLoveGift) -> Letter {
+        let incoming = gift.recipientId == model.engine.identity.descriptor.userId
+        return Letter(token: gift.id.uuidString, title: LoveCopy.title(sender: role(gift), hasText: gift.hasText),
+            sender: model.engine.snapshot.profiles[gift.senderId]?.displayName ?? Copy.text("copy.status.034fc48ba584"),
+            date: Copy.date(gift.sentAt, includeTime: true), ending: LoveCopy.ending(sender: role(gift)),
+            avatar: portrait?.sender == gift.senderId ? portrait?.image : nil,
+            text: gift.hasText ? gift.textContent : nil, reply: incoming ? Copy.text("copy.emotional.8bd6be42784c") : nil,
+            status: incoming && model.engine.hasSentGift(on: model.currentDate) ? Copy.text("copy.emotional.13049016bf03") : nil,
+            position: gifts.count > 1 ? Copy.format("copy.guidance.f7fe73b265ee",String(index + 1),String(gifts.count)) : nil,
+            first: index == 0, last: index >= gifts.count - 1)
     }
     private func role(_ gift: DailyLoveGift) -> RelationshipLabel { model.engine.snapshot.profiles[gift.senderId]?.role ?? .unknown }
     private func close() { withAnimation(TogetherTheme.motion(reduceMotion)) { model.dismissSheet() } }
     private func change(_ offset: Int) { withAnimation(TogetherTheme.motion(reduceMotion)) { index += offset; openedID = nil } }
 }
 
-struct GiftContentsView: View {
+private struct GiftMediaView: View {
     @ObservedObject var model: ApplicationModel
     let gift: DailyLoveGift
-    private var profile: UserProfile? { model.engine.snapshot.profiles[gift.senderId] }
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
-            HStack(spacing: 12) {
-                AvatarView(profile: profile, size: 48, engine: model.engine)
-                VStack(alignment: .leading, spacing: 5) { Text(profile?.displayName ?? Copy.text("copy.status.034fc48ba584")).font(.headline); Text(Copy.date(gift.sentAt, includeTime: true)).font(.caption).foregroundColor(.secondary).accessibilityIdentifier("gift.sentDate") }
-                Spacer()
-            }
-            Text(LoveCopy.title(sender: profile?.role ?? .unknown, hasText: gift.hasText)).font(.title2.weight(.medium))
-            if let text = gift.textContent, gift.hasText { giftText(text).lineSpacing(6).togetherTextSelection().fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("gift.privateText") }
             if let id = gift.audioAssetId, let asset = model.engine.snapshot.mediaAssets[id] {
                 Text(Copy.text("copy.emotional.c6b12f8ce310")).font(.callout).foregroundColor(.secondary)
                 AudioPlayerView(url: model.engine.mediaStore.originalURL(asset))
@@ -122,12 +102,5 @@ struct GiftContentsView: View {
                     .disabled(!model.engine.mediaStore.hasVerified(asset)).accessibilityIdentifier("gift.savePhoto")
             }
         }.frame(maxWidth: .infinity, alignment: .leading)
-    }
-    private func giftText(_ text: String) -> Text {
-        #if os(iOS)
-        Text(text).font(.body)
-        #else
-        Text(text).font(.system(size: 19))
-        #endif
     }
 }

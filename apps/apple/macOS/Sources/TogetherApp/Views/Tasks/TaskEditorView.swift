@@ -3,6 +3,7 @@ import TogetherCore
 
 struct PlanForm: Encodable {
     let kind = "editor"
+    var token: String?
     let type: String
     let values: [String: String]
     var members: [[String: String]] = []
@@ -14,10 +15,16 @@ struct PlanEditor: View {
     @ObservedObject var model: ApplicationModel
     let page: PlanForm
     let save: ([String: String]) throws -> Void
+    @State private var session = UUID().uuidString
     var body: some View {
         let request = model.sheet?.id
-        TogetherWebView(page: page) { command in
-            guard let request, model.sheet?.id == request else { return }
+        let form: PlanForm = {
+            var form = page
+            form.token = session
+            return form
+        }()
+        TogetherWebView(page: form, draftToken: session) { command in
+            guard let request, model.sheet?.id == request, command["token"] == form.token else { return }
             switch command["action"] {
             case "cancel": model.dismissSheet()
             case "save": model.perform { try save(command); model.dismissSheet() }

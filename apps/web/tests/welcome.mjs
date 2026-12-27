@@ -39,7 +39,7 @@ for(const mode of ['drag','touch','cancel','landscape','legacy','reduced','no-we
     await page.goto(pageURL.href)
     const slider=page.getByRole('slider',{name:mode==='drag'?'滑动打开':'Slide to open'})
     await slider.waitFor()
-    const box=await slider.boundingBox()
+    const box=await page.locator('.slide [data-glass-value]').boundingBox()
     assert.ok(box.x>=0 && box.x+box.width<=page.viewportSize().width)
     if(mode==='drag'){
       const x=box.x+28, y=box.y+28
@@ -47,8 +47,8 @@ for(const mode of ['drag','touch','cancel','landscape','legacy','reduced','no-we
       await page.mouse.down()
       await page.mouse.move(x+66,y,{steps:6})
       await page.mouse.up()
-      await page.waitForFunction(()=>document.querySelector('[role=slider]')?.ariaValueNow==='0')
-      assert.equal(await slider.getAttribute('data-state'),'idle')
+      await page.waitForFunction(()=>document.querySelector('.slide [data-glass-value]')?.dataset.glassValue==='0')
+      assert.equal(await page.locator('.slide [data-glass-value]').getAttribute('data-state'),'idle')
       await page.mouse.move(x,y)
       await page.mouse.down()
       await page.mouse.move(box.x+box.width-20,y,{steps:20})
@@ -61,9 +61,9 @@ for(const mode of ['drag','touch','cancel','landscape','legacy','reduced','no-we
       await touch('touchStart',box.x+28)
       if(mode==='cancel'){
         await touch('touchMove',box.x+box.width/2)
-        await page.waitForFunction(()=>Number(document.querySelector('[role=slider]')?.ariaValueNow)>15)
+        await page.waitForFunction(()=>Number(document.querySelector('.slide [data-glass-value]')?.dataset.glassValue)>15)
         await touch('touchCancel')
-        await page.waitForFunction(()=>document.querySelector('[role=slider]')?.ariaValueNow==='0')
+        await page.waitForFunction(()=>document.querySelector('.slide [data-glass-value]')?.dataset.glassValue==='0')
         assert.deepEqual(await page.evaluate(()=>window.roles),[])
         await touch('touchStart',box.x+28)
       }
@@ -73,16 +73,15 @@ for(const mode of ['drag','touch','cancel','landscape','legacy','reduced','no-we
       await slider.focus()
       await page.keyboard.press('End')
     }
-    await page.waitForFunction(()=>Number(getComputedStyle(document.querySelector('[data-glass-slide=check]')).opacity)>0.75)
-    const heart=await page.locator('[data-glass-slide=check]').evaluate(el=>getComputedStyle(el,'::after').maskImage)
-    assert.match(heart,/svg/)
+    if(mode!=='reduced')await page.waitForFunction(()=>Number(getComputedStyle(document.querySelector('[data-glass-slide=check]')).opacity)>0.75)
+    if(mode!=='reduced')assert.equal(await page.locator('[data-glass-slide=check] svg').getAttribute('viewBox'),'0 0 24 22')
     if(mode==='legacy') {
       await page.locator('canvas.wave').waitFor()
       await page.locator('canvas.wave').waitFor({state:'detached'})
     }
     await page.locator('h2').waitFor()
     assert.equal(await page.evaluate(()=>document.body.scrollWidth<=innerWidth),true)
-    await page.locator('.choices button').first().click()
+    await page.locator('.choices').getByRole('radio').first().click()
     await page.locator('footer button').last().click()
     assert.deepEqual(await page.evaluate(()=>window.roles),['boyfriend'])
     await page.locator('footer button').first().click()

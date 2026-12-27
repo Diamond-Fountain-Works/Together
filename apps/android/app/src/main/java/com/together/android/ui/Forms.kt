@@ -145,7 +145,7 @@ internal fun planPage(state: TogetherRepository.State, type: String, values: JSO
     val people = JSONArray()
     for (id in members(state)) people.put(JSONObject().put("value", id).put("label", memberName(state, id)))
     return JSONObject().put("kind", "editor").put("type", type).put("members", people)
-        .put("restoreDraft", true).put("values", values).put("readOnly", !state.canWrite)
+        .put("values", values).put("readOnly", !state.canWrite)
 }
 
 // A distinct session per editor prevents messages left in an old WebView queue from saving a new form.
@@ -173,7 +173,7 @@ internal fun PlanSheet(page: JSONObject, tag: String, close: () -> Unit, error: 
         if (session.busy || session.closed || data.optString("token") != session.token) return@WebSheet
         when (val action = data.optString("action")) {
             "cancel", "close" -> cancel()
-            "draft" -> draft.value = data.optJSONObject("fields")?.toString()
+            "draft" -> draft.value = JSONObject(data.getString("value")).optJSONObject("values")?.toString()
             else -> if (!page.optBoolean("readOnly")) {
                 session.busy = true
                 scope.launch {

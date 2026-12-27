@@ -134,7 +134,7 @@ class BusinessUiTest {
         val release = android.net.Uri.parse("content://$authority/release")
         WebControls.tap("app.actions")
         WebControls.tap("menu.gift")
-        compose.onNodeWithText(text(R.string.action_add_photo)).performScrollTo().performClick()
+        WebControls.tap("gift.photo")
         try {
             waitFor {
                 resolver.query(status, null, null, null, null)?.use {
@@ -144,8 +144,8 @@ class BusinessUiTest {
             withTimeout(3000) {
                 space.repo.saveDraft(GiftDraft("Synthetic draft remains editable"))
             }
-            compose.onNodeWithTag("media.importing").assertExists()
-            compose.onNodeWithTag("sheet.close").performClick()
+            WebControls.expect("media.importing")
+            WebControls.tap("gift.editor.close")
             compose.waitUntil(3000) {
                 compose.onAllNodesWithTag("gift.editor").fetchSemanticsNodes().isEmpty()
             }
@@ -177,7 +177,7 @@ class BusinessUiTest {
         }
         WebControls.tap("app.actions")
         WebControls.tap("menu.gift")
-        compose.onNodeWithText(text(R.string.action_record_audio)).performScrollTo().performClick()
+        WebControls.tap("gift.record")
         // A native permission window temporarily owns all semantics. Wait on the actual OS
         // permission before querying Compose; do not click/grant a physical permission in code.
         if (android.os.Build.HARDWARE !in setOf("ranchu", "goldfish")) {
@@ -195,18 +195,13 @@ class BusinessUiTest {
                 ) == android.content.pm.PackageManager.PERMISSION_GRANTED,
             )
         }
-        compose.waitUntil(10000) {
-            compose
-                .onAllNodesWithText(text(R.string.action_stop_recording))
-                .fetchSemanticsNodes()
-                .isNotEmpty()
-        }
+        WebControls.expect("gift.stop")
         Thread.sleep(1200)
-        compose.onNodeWithText(text(R.string.action_pause)).performClick()
+        WebControls.tap("gift.pause")
         Thread.sleep(250)
-        compose.onNodeWithText(text(R.string.action_resume)).performClick()
+        WebControls.tap("gift.pause")
         Thread.sleep(800)
-        compose.onNodeWithText(text(R.string.action_stop_recording)).performClick()
+        WebControls.tap("gift.stop")
         waitFor { space.repo.state.value.draft.audioAssetId != null }
         compose.onNodeWithTag("audio.play").performScrollTo().assertIsEnabled()
         compose.onNodeWithTag("audio.play").performClick()
@@ -221,7 +216,7 @@ class BusinessUiTest {
         compose.onNodeWithText(text(R.string.action_pause)).performClick()
         compose.onNodeWithText(text(R.string.action_play)).assertIsDisplayed()
         capture("gift-audio-editor")
-        compose.onNodeWithTag("sheet.save").performClick()
+        WebControls.tap("gift.send")
         waitFor {
             space.repo.state.value.snapshot.gifts.values.any {
                 it.entity.fields.id("senderId") == space.repo.state.value.descriptor?.userId
@@ -420,7 +415,7 @@ class BusinessUiTest {
         capture("gift-sealed")
         WebControls.slideToOpen()
         waitFor { space.repo.state.value.presentations[id]?.openedAt != null }
-        compose.onNodeWithTag("gift.privateText").performScrollTo().assertIsDisplayed()
+        WebControls.expect("gift.privateText")
         capture("gift-opened")
         compose.onNodeWithTag("audio.play").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText(text(R.string.action_play)).assertIsDisplayed()
@@ -455,7 +450,7 @@ class BusinessUiTest {
             .onNodeWithText(text(R.string.gift_title_unknown_text))
             .performScrollTo()
             .assertIsDisplayed()
-        compose.onNodeWithTag("gift.received").performClick()
+        WebControls.tap("gift.received")
         compose.onNodeWithTag("gift.reveal").assertDoesNotExist()
         runBlocking { space.repo.presentedGift(id, true) }
         val state = space.repo.state.value.presentations[id]!!

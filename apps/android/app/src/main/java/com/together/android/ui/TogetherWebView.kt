@@ -4,6 +4,9 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.view.ViewGroup
 import android.webkit.JavascriptInterface
+import android.webkit.RenderProcessGoneDetail
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -17,21 +20,34 @@ import org.json.JSONObject
 
 /** Only the packaged React document can communicate with this view. */
 @SuppressLint("SetJavaScriptEnabled")
-private class WorkspaceView(context: Context, private val language: String, page: String?) : WebView(context) {
+private class WorkspaceView(
+    context: Context,
+) : WebView(context) {
+    private lateinit var language: String
+    private var checkpoint: String? = null
+    // Bundle bytes are immutable for the application process. Never cache a user screen here.
+    private companion object {
+        private var document: String? = null
+    }
+
+    private var terminated = false
     private var ready = false
-    @Volatile private var screen = page
+    @Volatile private var screen: String? = null
     var receive: ((String) -> Unit)? = null
 
     private inner class Bridge {
         @JavascriptInterface fun initial(): String =
-            JSONObject().put("lang", language).put("screen", screen).toString()
+            JSONObject().put("lang", language).put("screen", screen).put("checkpoint", checkpoint).toString()
 
         @JavascriptInterface fun postMessage(message: String) {
             post { receive?.invoke(message) }
         }
     }
 
-    init {
+    fun load(language: String, page: String?, checkpoint: String?, replace: () -> Unit) {
+        this.language = language
+        this.screen = page
+        this.checkpoint = checkpoint
         // AndroidView can measure a WRAP_CONTENT WebView at full size while
         // Chromium still uses zero for CSS viewport height and media queries.
         layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
@@ -43,18 +59,24 @@ private class WorkspaceView(context: Context, private val language: String, page
         }
         webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) = true
+            override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+                receive = null
+                terminated = true
+                replace()
+                return true
+            }
             override fun onPageFinished(view: WebView, url: String) {
                 ready = true
                 screen?.let(::publish)
             }
         }
         addJavascriptInterface(Bridge(), "TogetherAndroid")
-        val html = context.assets.open("TogetherWelcome.html").bufferedReader().use { it.readText() }
+        val html = document ?: context.assets.open("TogetherWelcome.html").bufferedReader().use { it.readText() }.also { document = it }
         loadDataWithBaseURL(null, html, "text/html", "utf-8", null)
     }
 
     fun display(page: String?) {
-        if (page == screen) return
+        if (terminated || page == screen) return
         screen = page
         if (ready && page != null) publish(page)
     }
@@ -65,7 +87,7 @@ private class WorkspaceView(context: Context, private val language: String, page
 
     fun close() {
         receive = null
-        removeJavascriptInterface("TogetherAndroid")
+        if (!terminated) removeJavascriptInterface("TogetherAndroid")
         destroy()
     }
 }
@@ -76,14 +98,41 @@ internal fun workspaceLanguage() = if (LocalConfiguration.current.locales[0].lan
 @Composable
 internal fun TogetherWebView(page: JSONObject? = null, language: String = workspaceLanguage(), receive: (String) -> Unit) {
     val screen = page?.toString()
-    key(language, page != null) {
+    val generation = remember { mutableIntStateOf(0) }
+    val kind = page?.optString("kind")
+    val token = page?.optString("token")
+    val recovery = remember(kind, token) { EditorRecovery() }
+    key(language, page != null, generation.intValue) {
         AndroidView(
             modifier = Modifier.fillMaxSize(),
-            factory = { WorkspaceView(it, language, screen) },
-            update = { it.receive = receive; it.display(screen) },
+            factory = { context ->
+                WorkspaceView(context).also { view ->
+                    view.load(language, screen, recovery.checkpoint) { generation.intValue++ }
+                }
+            },
+            update = { view ->
+                view.receive = { raw ->
+                    if (kind == "editor" || kind == "financeEditor") {
+                        val command = runCatching { JSONObject(raw) }.getOrNull()
+                        if (command?.optString("action") == "draft") {
+                            if (command.optString("token") == token) {
+                                val saved = command.optString("value")
+                                val draft = runCatching { JSONObject(saved) }.getOrNull()
+                                if (draft != null && draft.optString("token") == token && draft.optString("kind") == kind) {
+                                    recovery.checkpoint = saved
+                                    if (kind == "editor") receive(raw)
+                                }
+                            }
+                        } else receive(raw)
+                    } else receive(raw)
+                }
+                view.display(screen)
+            },
             onRelease = { it.close() },
         )
     }
 }
+
+private class EditorRecovery { var checkpoint: String? = null }
 
 internal class WorkspacePage(val content: JSONObject, val receive: (JSONObject) -> Unit = {})

@@ -13,7 +13,7 @@ const ledger={kind:'finance',tab:'reserves',create:true,rows:[{id:'entry',action
   categories:[],cycles:[],spending:[],statistics:[{label:'账面余额',amount:'¥1,620.50'},{label:'已核对余额',amount:'¥1,720.50'}],
   filters:[{action:'period',label:'周期',value:'all',options:[{value:'all',label:'全部'},{value:'me',label:'个人周期'}]}],
   reminders:[{id:'notice',kind:'review',title:'昨天这笔周期账单，看起来对吗？',detail:'电费'}],reviewLabel:'核对',dismissLabel:'忽略'}
-const connection={kind:'connection',state:'本地',android:true,paired:false,canJoin:true,offline:false,offlineLabel:'离线工作',
+const connection={kind:'connection',state:'本地',canCancelVerification:false,showPath:true,canRetryConnection:true,paired:false,canJoin:true,offline:false,offlineLabel:'离线工作',
   codeLabel:'输入邀请',joinLabel:'加入',createLabel:'创建邀请',pasteLabel:'粘贴邀请',transfers:[]}
 const account={kind:'account',people,deviceName:'Pixel',identity:[{label:'设备指纹',value:'ABCDEF'.repeat(10)}],
   profile:'编辑资料',version:'Together',language:'zh-CN',languageLabel:'语言',languages:[{tag:'en',label:'英语'},{tag:'zh-CN',label:'中文'}]}
@@ -45,21 +45,27 @@ async function open(t, motion=false){
   return {p,show,capture,last,id}
 }
 
-test('Navigation moves between four compact links and six sidebar links without duplicates',async t=>{
+test('Navigation moves between four compact tabs and six sidebar links without duplicates',async t=>{
   const {p,show,capture,last,id}=await open(t)
   await id('nav.home').waitFor()
-  assert.equal(await p.getByRole('navigation').getByRole('link').count(),4)
-  assert.equal(await p.getByRole('link').count(),6)
+  assert.equal(await p.getByRole('tablist').getByRole('tab').count(),4)
+  assert.equal(await p.getByRole('link').count(),2)
   assert.equal(await id('settings.language').count(),0)
-  for(const link of await p.getByRole('link').all()){
+  for(const link of await p.getByRole('link').or(p.getByRole('tab')).all()){
     const rect=await link.boundingBox()
     assert.ok(rect.width>=44 && rect.height>=44)
   }
   await capture('安卓首页')
+  await show({...home,people:[{name:'和'}]},'Home')
+  await id('home.connect').tap()
+  assert.deepEqual(await last(),{action:'navigate',value:'Connection',token:'Home'})
+  assert.equal(await p.locator('.home-view .avatar svg').count(),1)
+  assert.equal(await p.getByText('和',{exact:true}).count(),1)
   await id('nav.finances').tap()
   assert.deepEqual(await last(),{action:'navigate',value:'Finances',token:'Home'})
   await show(ledger,'Finances')
-  assert.equal(await p.getByRole('link').count(),4)
+  assert.equal(await p.getByRole('tab').count(),4)
+  assert.equal(await p.getByRole('link').count(),0)
   await id('app.actions').tap()
   await id('nav.connection').tap()
   assert.equal((await last()).value,'Connection')
@@ -266,7 +272,7 @@ test('A sealed gift never renders content and binds each action to the current e
   await show({...sealed,id:'next',intro:'林夕'})
   await p.getByText('林夕').waitFor()
   const slider=p.getByRole('slider',{name:'滑动打开'})
-  await slider.tap()
+  await p.locator('.slide [data-glass-value]').tap()
   assert.deepEqual(await last(),{action:'close',value:'first'})
   await slider.press('End')
   await p.waitForFunction(()=>window.commands.length===2)
@@ -274,7 +280,7 @@ test('A sealed gift never renders content and binds each action to the current e
   await p.setViewportSize({width:568,height:320})
   await show({...sealed,id:'last'})
   await slider.waitFor()
-  const box=await slider.boundingBox()
+  const box=await p.locator('.slide [data-glass-value]').boundingBox()
   assert.ok(box.y>=0 && box.y+box.height<=320)
   await capture('礼物横屏')
   await id('gift.close').tap()
@@ -298,6 +304,9 @@ test('Home keeps a single pending destination and direct task links at large tex
   const english={...ledger,shell:{...shell('Finances'),title:'Our Finances'},token:'Finances'}
   await p.evaluate(value=>window.togetherUpdate(JSON.stringify(value),'en'),english)
   await id('finance.new').waitFor()
+  assert.ok(await p.locator('.app-toolbar h2').evaluate(el=>
+    el.offsetHeight<=2*parseFloat(getComputedStyle(el).lineHeight)+1))
+  assert.equal(await id('finance.new').getAttribute('aria-label'),'Add Deposit')
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
   await id('app.actions').press('Enter')
   await id('nav.settings').waitFor()
@@ -314,7 +323,7 @@ test('Gift slide cancels cleanly, shows a heart and ripple, then opens the curre
   await show(gift)
   const slider=p.getByRole('slider')
   await slider.waitFor()
-  const {x,y,width,height}=await slider.boundingBox()
+  const {x,y,width,height}=await p.locator('.slide [data-glass-value]').boundingBox()
   const drag=async fraction=>{
     await p.mouse.move(x+height/2,y+height/2)
     await p.mouse.down()
@@ -322,10 +331,10 @@ test('Gift slide cancels cleanly, shows a heart and ripple, then opens the curre
     await p.mouse.up()
   }
   await drag(.3)
-  await p.waitForFunction(()=>document.querySelector('[role=slider]').getAttribute('aria-valuenow')==='0')
+  await p.waitForFunction(()=>document.querySelector('.slide [data-glass-value]').dataset.glassValue==='0')
   assert.deepEqual(await p.evaluate(()=>window.commands),[])
   await drag(1)
-  await p.waitForFunction(()=>document.querySelector('[role=slider]').getAttribute('data-state')==='success')
+  await p.waitForFunction(()=>document.querySelector('.slide [data-glass-value]').dataset.state==='success')
   await show({...gift,id:'current',intro:'沈舟'})
   await p.getByText('沈舟').waitFor()
   await drag(1)
@@ -342,7 +351,7 @@ test('Gift slide cancels cleanly, shows a heart and ripple, then opens the curre
 test('A coalesced final move uses the release position and never commits a cancelled pointer',async t=>{
   const {p,show}=await open(t)
   await show({kind:'sealedGift',title:'礼物',intro:'林夕',id:'current',open:'拆开'})
-  const slider=p.getByRole('slider')
+  const slider=p.locator('.slide [data-glass-value]')
   const swipe=type=>slider.evaluate((el,type)=>{
     const r=el.getBoundingClientRect()
     const fire=(event,x)=>el.dispatchEvent(new PointerEvent(event,{pointerId:42,clientX:x,clientY:r.y+r.height/2,bubbles:true}))
@@ -355,4 +364,70 @@ test('A coalesced final move uses the release position and never commits a cance
   await swipe('pointerup')
   await p.waitForFunction(()=>window.commands.length===1,null,{timeout:2500})
   assert.deepEqual(await p.evaluate(()=>window.commands),[{action:'open',value:'current'}])
+})
+
+test('Home and Plans keep their last action above the dock on compact screens',async t=>{
+  const {p,show,id,capture,last}=await open(t)
+  const plans={kind:'tasks',create:true,filter:'pending',search:'',rows:[
+    {id:'walk',title:'沿江散步',notes:'在老码头见',details:['今天 18:30']},
+    {id:'market',title:'去逛周末市集',notes:'',details:['周六 10:00']},
+    {id:'trip',title:'选好下次出行的日期',notes:'',details:[]}
+  ]}
+  const shared={...home,upcoming:[{id:'walk',title:plans.rows[0].title,date:'今天 18:30'}],
+    recent:{title:'一起看日落',date:'12 月 24 日',amount:1}}
+  for(const colorScheme of ['light','dark']){
+    await p.emulateMedia({colorScheme})
+    await p.setViewportSize({width:375,height:667})
+    await show(shared,'Home')
+    await id('home.task.open.walk').waitFor()
+    await capture('双人首页-'+colorScheme)
+    await show(plans,'Plans')
+    await id('task.open.trip').waitFor()
+    await capture('共同计划-'+colorScheme)
+    await p.setViewportSize({width:1100,height:760})
+    await p.locator('nav [id="nav.settings"]').waitFor()
+    await capture('桌面计划-'+colorScheme)
+  }
+  await p.setViewportSize({width:320,height:568})
+  await p.addStyleTag({content:'html{font-size:20px}'})
+  for(const [page,key,target,action] of [[shared,'Home','home.wishes','wishes'],[plans,'Plans','task.open.trip','open']]){
+    await show(page,key)
+    await id(target).waitFor()
+    if(key==='Home') assert.ok(await p.locator('.wordmark').evaluate(el=>
+      el.scrollWidth<=el.clientWidth && el.offsetHeight<=parseFloat(getComputedStyle(el).lineHeight)+1))
+    await p.evaluate(()=>window.scrollTo(0,document.body.scrollHeight))
+    const dock=await p.getByRole('tablist').boundingBox()
+    const box=await id(target).boundingBox()
+    assert.ok(box.height>=44 && box.y+box.height<=dock.y)
+    await id(target).tap()
+    assert.equal((await last()).action,action)
+  }
+})
+
+test('Dark menus and ledger options stay legible without the glass renderer',async t=>{
+  const {p,show,id}=await open(t)
+  await p.emulateMedia({colorScheme:'dark'})
+  const contrast=async item=>{
+    const ratio=await item.evaluate(el=>{
+      const canvas=document.createElement('canvas').getContext('2d')
+      const luminance=color=>{
+        canvas.fillStyle=color
+        canvas.fillRect(0,0,1,1)
+        const [r,g,b]=canvas.getImageData(0,0,1,1).data
+        const linear=x=>x<=10?x/3294.6:((x/255+.055)/1.055)**2.4
+        return .2126*linear(r)+.7152*linear(g)+.0722*linear(b)
+      }
+      const bg=luminance(getComputedStyle(el.closest('[data-glass-popup]')).backgroundColor)
+      return (luminance(getComputedStyle(el).color)+.05)/(bg+.05)
+    })
+    assert.ok(ratio>=4.5,'Dark popup contrast '+ratio.toFixed(2))
+  }
+  await id('app.actions').tap()
+  await contrast(p.getByRole('menuitem').first())
+  await p.keyboard.press('Escape')
+  await p.getByRole('menu').waitFor({state:'hidden'})
+  await show(ledger,'Finances')
+  await id('finance.filters').tap()
+  await p.getByRole('combobox').tap()
+  await contrast(p.getByRole('option').last())
 })
