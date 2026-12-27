@@ -61,36 +61,29 @@ class PartnerPhysicalTest {
             repo.saveTask(title="Synthetic Android before pairing")
             repo.foreground(true);repo.noteInteraction()
             compose.setContent{TogetherApp(repo)}
-            if(compose.onAllNodesWithTag("navigation.open").fetchSemanticsNodes().isNotEmpty())compose.onNodeWithTag("navigation.open").performClick()
-            compose.onNodeWithTag("nav.connection").performClick()
+            WebControls.tap("nav.connection")
             if(androidInvites){
-                compose.onNodeWithTag("partner.create").performScrollTo().performClick()
+                WebControls.tap("partner.create")
                 waitFor("Android creates invitation"){repo.state.value.partnerPairing.invitation!=null}
                 write(dir,"phone-invitation.json",buildJsonObject{put("code",repo.state.value.partnerPairing.invitation!!.code)})
             }else{
                 waitFor("Mac invitation"){File(dir,"mac-invitation.json").isFile}
                 val code=read(dir,"mac-invitation.json").getValue("code").jsonPrimitive.content
                 android.util.Log.i("TogetherPartnerQa","ui=enter-partner-code")
-                compose.onNodeWithTag("partner.codeInput").performScrollTo().performTextInput(code)
-                android.util.Log.i("TogetherPartnerQa","ui=dismiss-keyboard")
-                // Espresso's OEM IME idling path can wait on the candidate
-                // window. Dismiss via the native Back key without changing
-                // the user's keyboard, then click the actual Compose action.
-                val dismissed=instrumentation.uiAutomation.executeShellCommand("input keyevent 111")
-                android.os.ParcelFileDescriptor.AutoCloseInputStream(dismissed).use{it.readBytes()}
+                WebControls.input("partner.codeInput",code)
                 android.util.Log.i("TogetherPartnerQa","ui=join-partner")
-                compose.onNodeWithTag("partner.join").performScrollTo().performClick()
+                WebControls.tap("partner.join")
             }
             waitFor("same verification code"){repo.state.value.partnerPairing.stage=="verifying"}
             val proposal=repo.state.value.partnerPairing
-            compose.waitUntil(10_000){compose.onAllNodesWithTag("partner.verificationCode").fetchSemanticsNodes().isNotEmpty()}
+            WebControls.expect("pairing.verificationCode")
             assertNotEquals(original.userId,proposal.peer!!.descriptor.userId)
             write(dir,"phone-verification.json",buildJsonObject{put("code",proposal.verificationCode!!);put("fingerprint",proposal.peer!!.descriptor.fingerprint)})
             capture("verification-candidate")
             waitFor("driver verifies codes"){File(dir,"approved").isFile}
             assertNull(repo.state.value.authorization)
-            compose.onNodeWithTag("partner.verify").performScrollTo().performClick()
-            compose.onNodeWithTag("partner.confirm").performScrollTo().performClick()
+            WebControls.click("//*[@role='checkbox']")
+            WebControls.tap("pairing.confirm")
             waitFor("co-signed genesis and Protocol 4"){repo.state.value.authorization!=null&&repo.state.value.connection=="connected"&&repo.state.value.historyReady}
             assertEquals(original,repo.state.value.descriptor)
             assertEquals(2,repo.state.value.authorization!!.members.size)

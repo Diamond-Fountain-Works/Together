@@ -7,6 +7,48 @@ import TogetherCore
 @MainActor final class TogetherUITests: XCTestCase {
     private var app: XCUIApplication!
     private var root: URL!
+    // macOS WKWebView exposes the accessible name and role, not the DOM id.
+    private func localized(_ key: String) -> NSPredicate {
+        let names = AppLanguage.allCases.map { Copy.text(key, language: $0) }
+        return NSPredicate(format: "label IN %@ OR title IN %@", names, names)
+    }
+    private func link(_ key: String) -> XCUIElement {
+        app.links.matching(localized(key)).firstMatch
+    }
+    private func button(_ key: String) -> XCUIElement {
+        app.buttons.matching(localized(key)).firstMatch
+    }
+    private func input(_ key: String) -> XCUIElement {
+        app.textFields.matching(localized(key)).firstMatch
+    }
+    private func containingButton(_ title: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label CONTAINS %@ OR title CONTAINS %@", title, title)).firstMatch
+    }
+    private var grantRecord: XCUIElement {
+        containingButton(Copy.format("plans.grant.quantity", language: .chinese, "3"))
+    }
+    private func currencyOption(_ code: String) -> XCUIElement {
+        // The currency list uses aria-pressed. WebKit maps it to a checkbox.
+        app.checkBoxes.matching(NSPredicate(format: "title CONTAINS %@ OR label CONTAINS %@", code, code)).firstMatch
+    }
+    private var giftSlider: XCUIElement {
+        app.sliders.matching(localized("setup.slide.open")).firstMatch
+    }
+    private func openGift() {
+        let slider = giftSlider
+        XCTAssertTrue(slider.waitForExistence(timeout: 8))
+        let start = slider.coordinate(withNormalizedOffset: CGVector(dx: 0.09, dy: 0.5))
+        let end = slider.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.5))
+        start.click(forDuration: 0.2, thenDragTo: end)
+        XCTAssertTrue(slider.waitForNonExistence(timeout: 10))
+    }
+    private var currencySearch: XCUIElement {
+        app.descendants(matching: .any).matching(localized("finance.currency.search")).firstMatch
+    }
+    private var currencyTrigger: XCUIElement {
+        let name = Copy.text("finance.amount.currency", language: .chinese)
+        return app.popUpButtons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
+    }
     override func tearDown() {
         app?.terminate()
         if let root { try? FileManager.default.removeItem(at: root) }
@@ -39,31 +81,35 @@ import TogetherCore
         reopenQAHost()
         app.activate()
         XCTAssertTrue(app.windows.firstMatch.waitForExistence(timeout: 15))
-        XCTAssertTrue(app.descendants(matching: .any)["nav.home"].waitForExistence(timeout: 15))
+        if page.hasPrefix("devices") || ["changes","gifts","finance-settings","reveal"].contains(page) {
+            XCTAssertTrue(app.sheets.firstMatch.waitForExistence(timeout: 20))
+        } else {
+            XCTAssertTrue(link("nav.home").waitForExistence(timeout: 15))
+        }
         if compact { XCTAssertEqual(app.windows.firstMatch.frame.width, 900, accuracy: 2, "Compact fixture must actually resize the window") }
     }
     func testSettingsGlobeLanguageSwitchAndPersistence() throws {
         launch(page: "tasks", populated: true, name: "language-switch", language: "zh-Hans")
         XCTAssertFalse(app.descendants(matching: .any)["sidebar.language"].firstMatch.exists)
-        app.descendants(matching: .any)["nav.settings"].firstMatch.click()
-        let language = app.descendants(matching: .any)["settings.language"].firstMatch
+        link("nav.settings").click()
+        let language = app.popUpButtons.matching(localized("language.title")).firstMatch
         XCTAssertTrue(language.waitForExistence(timeout: 5))
         XCTAssertLessThanOrEqual(language.frame.width, 50, "The closed language control is an icon, not a visible picker")
         language.click()
         app.menuItems["英语"].click()
-        XCTAssertTrue(app.staticTexts["Home"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.links["Home"].waitForExistence(timeout: 5))
         try screenshot("language-en-settings")
-        app.descendants(matching: .any)["nav.plans"].firstMatch.click()
-        app.buttons["task.new"].click()
-        XCTAssertTrue(app.textFields["task.title"].waitForExistence(timeout: 5))
+        link("nav.plans").click()
+        button("copy.action.718e58cc20d6").click()
+        XCTAssertTrue(input("copy.guidance.c3405f8c7d9d").waitForExistence(timeout: 5))
         try screenshot("language-en-task-editor")
-        app.buttons["sheet.cancel"].click()
+        button("copy.action.2cd0f3be8738").click()
         try screenshot("language-en-plans")
         launch(page: "settings", populated: true, name: "language-restart", language: nil)
-        XCTAssertTrue(app.staticTexts["Home"].waitForExistence(timeout: 5))
-        app.descendants(matching: .any)["settings.language"].firstMatch.click()
+        XCTAssertTrue(app.links["Home"].waitForExistence(timeout: 5))
+        app.popUpButtons.matching(localized("language.title")).firstMatch.click()
         app.menuItems["Chinese"].click()
-        XCTAssertTrue(app.staticTexts["首页"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.links["首页"].waitForExistence(timeout: 5))
         try screenshot("language-zh-settings")
     }
 
@@ -73,10 +119,13 @@ import TogetherCore
                 for page in ["home", "tasks", "wishes", "reserves", "expenses", "bills", "settings", "reveal"] {
                     let name = "language-" + language + "-" + page + (dark ? "-dark" : "-light")
                     launch(page: page, populated: true, dark: dark, reduce: true, name: name, language: language)
+                    if page == "reveal" {
+                        XCTAssertTrue(giftSlider.waitForExistence(timeout: 8))
+                        XCTAssertFalse(app.staticTexts["gift.privateText"].exists)
+                    }
                     try screenshot(name)
                     if page == "reveal" {
-                        XCTAssertFalse(app.staticTexts["gift.privateText"].exists)
-                        app.buttons["gift.open"].click()
+                        openGift()
                         XCTAssertTrue(app.buttons["gift.received"].waitForExistence(timeout: 5))
                         let dateElement = app.staticTexts["gift.sentDate"]
                         XCTAssertTrue(dateElement.waitForExistence(timeout: 5))
@@ -161,7 +210,7 @@ import TogetherCore
                 if !saved.isEmpty { pasteboard.writeObjects(saved) }
             }
         }
-        let field = app.textFields["finance.currency.search"]
+        let field = currencySearch
         field.click(); field.typeKey("v", modifierFlags: .command)
         // The Pinyin input indicator is a short-lived AX dialog near the field.
         // Waiting on the application's live query avoids retaining its identity
@@ -173,46 +222,46 @@ import TogetherCore
     func testCurrencySearchWithCurrentInputMethod() throws {
         for dark in [false, true] {
             launch(page: "bills", dark: dark, reduce: true, compact: true)
-            app.buttons["finance.new"].click()
-            app.buttons["finance.currency.open"].click()
-            XCTAssertTrue(app.textFields["finance.currency.search"].waitForExistence(timeout: 5))
+            button("finance.action.new.bills").click()
+            currencyTrigger.click()
+            XCTAssertTrue(currencySearch.waitForExistence(timeout: 5))
             enterCommittedSearch(dark ? "日元" : "JPY")
-            let filtered = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: app.buttons["finance.currency.CNY"])
+            let filtered = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: currencyOption("CNY"))
             XCTAssertEqual(XCTWaiter.wait(for: [filtered], timeout: 5), .completed)
-            let yen = app.buttons.matching(identifier: "finance.currency.JPY").firstMatch
+            let yen = currencyOption("JPY")
             XCTAssertTrue(yen.waitForExistence(timeout: 5))
             XCTAssertTrue(yen.isHittable)
             yen.click()
-            XCTAssertFalse(app.textFields["finance.currency.search"].exists)
-            XCTAssertTrue(app.buttons["finance.currency.open"].label.contains("JPY"))
-            app.buttons["sheet.cancel"].click()
+            XCTAssertFalse(currencySearch.exists)
+            XCTAssertTrue(currencyTrigger.label.contains("JPY") || currencyTrigger.title.contains("JPY"))
+            button("copy.action.2cd0f3be8738").click()
             XCTAssertEqual(app.sheets.count, 0)
         }
     }
     func testSharedChangeReviewPrivacyAndClosableHistory() throws {
         for dark in [false,true] {
             launch(page:"changes",populated:true,dark:dark,reduce:true,compact:true)
-            let close=app.buttons["sync.changes.close"]
+            let close=app.buttons["changes.close"]
             XCTAssertTrue(close.waitForExistence(timeout:8));XCTAssertTrue(close.isHittable)
-            XCTAssertTrue(app.scrollViews["sync.changes.list"].waitForExistence(timeout:8))
+            XCTAssertTrue(app.descendants(matching: .any)["changes.list"].firstMatch.waitForExistence(timeout:8))
             XCTAssertFalse(app.staticTexts["PRIVATE_FIXTURE_GIFT_CONTENT"].exists)
             // macOS groups the disposition with the rest of its row. Scope
             // the query to actual change rows, and assert a real state change.
-            let reviewed = app.scrollViews["sync.changes.list"].descendants(matching: .any)
+            let reviewed = app.descendants(matching: .any)["changes.list"].firstMatch.descendants(matching: .any)
                 .matching(NSPredicate(format:"label CONTAINS %@ OR value CONTAINS %@","已查看","已查看")).firstMatch
             XCTAssertFalse(reviewed.exists)
-            let review=app.buttons["sync.changes.review"];XCTAssertTrue(review.isEnabled);review.click()
+            let review=app.buttons["changes.review"];XCTAssertTrue(review.isEnabled);review.click()
             XCTAssertTrue(reviewed.waitForExistence(timeout:5))
             close.click();XCTAssertEqual(app.sheets.count,0)
-            XCTAssertFalse(app.buttons["gift.open"].exists)
+            XCTAssertFalse(giftSlider.exists)
         }
     }
     func testSharedChangeReviewCandidateScreenshots() throws {
         for dark in [false,true] {for populated in [false,true] {
             let name="changes-"+(populated ? "populated":"empty")+"-"+(dark ? "dark":"light")+"-compact-reduced"
             launch(page:"changes",populated:populated,dark:dark,reduce:true,compact:true,name:name)
-            XCTAssertTrue(app.buttons["sync.changes.close"].waitForExistence(timeout:8))
-            if populated {XCTAssertTrue(app.scrollViews["sync.changes.list"].waitForExistence(timeout:8))}
+            XCTAssertTrue(app.buttons["changes.close"].waitForExistence(timeout:8))
+            if populated {XCTAssertTrue(app.descendants(matching: .any)["changes.list"].firstMatch.waitForExistence(timeout:8))}
             try screenshot(name)
         }}
     }
@@ -223,12 +272,12 @@ import TogetherCore
         for id in ["nav.tasks", "nav.upcoming", "nav.completed", "nav.story"] {
             XCTAssertFalse(app.descendants(matching: .any)[id].exists)
         }
-        let plans = app.descendants(matching: .any)["nav.plans"].firstMatch
-        let wishes = app.descendants(matching: .any)["nav.wishes"].firstMatch
+        let plans = link("nav.plans")
+        let wishes = link("nav.wishes")
         XCTAssertLessThan(plans.frame.minY, wishes.frame.minY)
         XCTAssertEqual(plans.frame.minX, wishes.frame.minX, accuracy: 2)
         for id in ["nav.plans", "nav.wishes", "nav.connection", "nav.settings", "nav.home"] {
-            let item = app.descendants(matching: .any)[id].firstMatch; XCTAssertTrue(item.isHittable); item.click()
+            let item = link(id); XCTAssertTrue(item.isHittable); item.click()
         }
         XCTAssertFalse(app.radioGroups["plans.mode"].exists)
     }
@@ -252,21 +301,15 @@ import TogetherCore
         // Select its filename in a native list. Column-view ancestors can push
         // an otherwise existing filename offscreen. Restore the panel's view
         // before opening; no keyboard path entry or input-source change is used.
-        let previousView = panel.browsers["ColumnView"].exists ? "cmdViewAsColumns:" : panel.outlines["ListView"].exists ? "cmdViewAsList:" : "cmdViewAsIcons:"
-        if previousView != "cmdViewAsList:" {
-            panel.menuButtons["View Options"].click()
-            app.menuItems["cmdViewAsList:"].click()
-        }
+        let previousView = panel.browsers["ColumnView"].exists ? "3" : panel.outlines["ListView"].exists ? "2" : "1"
+        if previousView != "2" { panel.typeKey("2", modifierFlags: .command) }
         XCTAssertTrue(panel.outlines["ListView"].waitForExistence(timeout: 8))
         let stem = (filename as NSString).deletingPathExtension
         let file = panel.outlines["ListView"].textFields.matching(NSPredicate(format: "value == %@ OR value == %@ OR label == %@ OR label == %@", filename, stem, filename, stem)).firstMatch
         XCTAssertTrue(file.waitForExistence(timeout: 8))
         XCTAssertTrue(file.isHittable)
         file.click()
-        if previousView != "cmdViewAsList:" {
-            panel.menuButtons["View Options"].click()
-            app.menuItems[previousView].click()
-        }
+        if previousView != "2" { panel.typeKey(previousView, modifierFlags: .command) }
         let button = panel.buttons["OKButton"]; XCTAssertTrue(button.isEnabled); button.click()
         let closed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: panel)
         XCTAssertEqual(XCTWaiter.wait(for: [closed], timeout: 8), .completed)
@@ -280,7 +323,7 @@ import TogetherCore
         return button
     }
     private func checkDeviceToggle(_ id: String) {
-        let toggle = app.checkBoxes[id]
+        let toggle = app.descendants(matching: .any)[id].descendants(matching: .checkBox).firstMatch
         XCTAssertTrue(toggle.waitForExistence(timeout: 8))
         for _ in 0..<6 where !toggle.isHittable { app.sheets.firstMatch.scrollViews.firstMatch.scroll(byDeltaX: 0, deltaY: -220) }
         toggle.click()
@@ -290,17 +333,17 @@ import TogetherCore
         let add = deviceButton("devices.add")
         let enabled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == true"), object: add)
         XCTAssertEqual(XCTWaiter.wait(for: [enabled], timeout: 25), .completed)
-        add.click(); saveDeviceFile("Together-Device-Offer.json")
+        add.click(); saveDeviceFile(Copy.text("device.file.offer", language: .chinese))
         let output = root.appendingPathComponent("user-export")
-        let offer = try CanonicalJSON.decode(DeviceEnrollmentOffer.self, from: Data(contentsOf: output.appendingPathComponent("Together-Device-Offer.json")))
+        let offer = try CanonicalJSON.decode(DeviceEnrollmentOffer.self, from: Data(contentsOf: output.appendingPathComponent(Copy.text("device.file.offer", language: .chinese))))
         let workspace = DeviceEnrollmentWorkspace(root: root.appendingPathComponent("independent-device"))
         let request = try workspace.stage(offer: offer, name: "UI_INDEPENDENT_DEVICE", verified: true, now: .now)
-        try CanonicalJSON.encode(request).write(to: output.appendingPathComponent("Together-Device-Request.json"))
-        deviceButton("devices.importRequest").click(); openDeviceFile("Together-Device-Request.json")
+        try CanonicalJSON.encode(request).write(to: output.appendingPathComponent(Copy.text("device.file.request", language: .chinese)))
+        deviceButton("devices.importRequest").click(); openDeviceFile(Copy.text("device.file.request", language: .chinese))
         XCTAssertTrue(app.buttons["devices.authorize"].waitForExistence(timeout: 8)); XCTAssertFalse(app.buttons["devices.authorize"].isEnabled)
         checkDeviceToggle("devices.verifyRequest")
-        deviceButton("devices.authorize").click(); saveDeviceFile("Together-Device-Authorization.json")
-        let completion = try CanonicalJSON.decode(DeviceEnrollmentCompletion.self, from: Data(contentsOf: output.appendingPathComponent("Together-Device-Authorization.json")))
+        deviceButton("devices.authorize").click(); saveDeviceFile(Copy.text("device.file.completion", language: .chinese))
+        let completion = try CanonicalJSON.decode(DeviceEnrollmentCompletion.self, from: Data(contentsOf: output.appendingPathComponent(Copy.text("device.file.completion", language: .chinese))))
         let device = try workspace.complete(completion, offerId: offer.body.id, verified: true)
         let statusId = "devices.state." + device.identity.descriptor.deviceId.uuidString
         let offline = app.staticTexts[statusId]
@@ -335,14 +378,14 @@ import TogetherCore
     }
     func testNewDeviceJoinsThroughNativeFilesAndSyncsHistory() throws {
         launch(page: "devices-join", dark: true, reduce: true, name: "device-join")
-        deviceButton("devices.importOffer").click(); openDeviceFile("Together-Device-Offer.json")
+        deviceButton("devices.importOffer").click(); openDeviceFile(Copy.text("device.file.offer", language: .chinese))
         XCTAssertTrue(app.buttons["devices.exportRequest"].waitForExistence(timeout: 8)); XCTAssertFalse(app.buttons["devices.exportRequest"].isEnabled)
         checkDeviceToggle("devices.verifyOffer")
-        deviceButton("devices.exportRequest").click(); saveDeviceFile("Together-Device-Request.json")
-        let completion = root.appendingPathComponent("user-export/Together-Device-Authorization.json")
+        deviceButton("devices.exportRequest").click(); saveDeviceFile(Copy.text("device.file.request", language: .chinese))
+        let completion = root.appendingPathComponent("user-export").appendingPathComponent(Copy.text("device.file.completion", language: .chinese))
         let received = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in FileManager.default.fileExists(atPath: completion.path) }, object: nil)
         XCTAssertEqual(XCTWaiter.wait(for: [received], timeout: 25), .completed)
-        deviceButton("devices.importCompletion").click(); openDeviceFile("Together-Device-Authorization.json")
+        deviceButton("devices.importCompletion").click(); openDeviceFile(Copy.text("device.file.completion", language: .chinese))
         XCTAssertTrue(app.buttons["devices.use"].waitForExistence(timeout: 8)); XCTAssertFalse(app.buttons["devices.use"].isEnabled)
         checkDeviceToggle("devices.verifyCompletion")
         deviceButton("devices.use").click()
@@ -358,7 +401,7 @@ import TogetherCore
     }
     func testLegacyMigrationRequiresTwoSignedConfirmations() throws {
         launch(page: "devices-migration", name: "device-migration")
-        deviceButton("devices.migration.begin").click(); saveDeviceFile("Together-Migration.json")
+        deviceButton("devices.migration.begin").click(); saveDeviceFile(Copy.text("device.file.migration", language: .chinese))
         let file = root.appendingPathComponent("user-export/Together-Migration-Cosigned.json")
         let signed = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in FileManager.default.fileExists(atPath: file.path) }, object: nil)
         XCTAssertEqual(XCTWaiter.wait(for: [signed], timeout: 25), .completed)
@@ -371,137 +414,139 @@ import TogetherCore
         deviceButton("devices.close").click()
     }
     private func filter(_ title: String) {
-        let control = app.radioGroups["plans.taskFilter"]
+        let control = app.radioGroups[Copy.text("plans.filter.label", language: .chinese)]
         XCTAssertTrue(control.waitForExistence(timeout: 5))
-        control.radioButtons[title].click()
+        control.radioButtons.matching(localized(title == "Completed" ? "nav.completed" : "plans.filter.pending")).firstMatch.click()
     }
     private func taskButton(_ title: String) -> XCUIElement {
-        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'task.open.' AND label CONTAINS %@", title)).firstMatch
+        app.buttons.matching(NSPredicate(format: "title BEGINSWITH %@ OR label BEGINSWITH %@", title, title)).firstMatch
     }
     private func mode(_ name: String) {
-        let item = app.descendants(matching: .any)[name == "wishes" ? "nav.wishes" : "nav.plans"].firstMatch
+        let item = link(name == "wishes" ? "nav.wishes" : "nav.plans")
         XCTAssertTrue(item.isHittable)
         item.click()
         if name == "wishes" {
-            XCTAssertTrue(app.buttons["wish.grant.new"].waitForExistence(timeout: 5))
+            XCTAssertTrue(button("plans.action.addWishes").waitForExistence(timeout: 5))
         } else {
-            XCTAssertTrue(app.radioGroups["plans.taskFilter"].waitForExistence(timeout: 5))
+            XCTAssertTrue(app.radioGroups[Copy.text("plans.filter.label", language: .chinese)].waitForExistence(timeout: 5))
         }
     }
     func testPlansFiltersSharedEditorAndHomeRouting() throws {
         launch(populated: true)
-        app.buttons["home.pending"].click()
-        XCTAssertTrue(app.buttons["task.new"].waitForExistence(timeout: 5))
-        XCTAssertEqual(app.buttons.matching(identifier: "task.new").count, 1)
+        containingButton(Copy.text("plans.filter.pending", language: .chinese)).click()
+        XCTAssertTrue(button("copy.action.718e58cc20d6").waitForExistence(timeout: 5))
+        XCTAssertEqual(app.buttons.matching(localized("copy.action.718e58cc20d6")).count, 1)
         XCTAssertTrue(taskButton("OVERDUE_FIXTURE").exists)
         XCTAssertTrue(taskButton("UNDATED_FIXTURE").exists)
         XCTAssertFalse(taskButton("整理书架").exists)
-        XCTAssertEqual(app.radioGroups["plans.taskFilter"].radioButtons.count, 2)
-        XCTAssertFalse(app.radioGroups["plans.taskFilter"].radioButtons["Upcoming"].exists)
+        XCTAssertEqual(app.radioGroups[Copy.text("plans.filter.label", language: .chinese)].radioButtons.count, 2)
+        XCTAssertFalse(app.radioGroups[Copy.text("plans.filter.label", language: .chinese)].radioButtons["Upcoming"].exists)
         XCTAssertTrue(taskButton("一起买菜").exists)
         XCTAssertTrue(taskButton("FUTURE_FIXTURE").exists)
         XCTAssertTrue(taskButton("OVERDUE_FIXTURE").exists)
         XCTAssertTrue(taskButton("UNDATED_FIXTURE").exists)
         app.typeKey("n", modifierFlags: .command)
-        XCTAssertTrue(app.textFields["task.title"].waitForExistence(timeout: 5))
-        app.buttons["sheet.cancel"].click()
+        XCTAssertTrue(input("copy.guidance.c3405f8c7d9d").waitForExistence(timeout: 5))
+        button("copy.action.2cd0f3be8738").click()
         filter("Completed")
-        XCTAssertFalse(app.buttons["task.new"].exists)
+        XCTAssertFalse(button("copy.action.718e58cc20d6").exists)
         try screenshot("plans-completed-light")
         let completed = taskButton("整理书架")
         let hittable = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hittable == true"), object: completed)
         XCTAssertEqual(XCTWaiter.wait(for: [hittable], timeout: 5), .completed)
         completed.click()
-        XCTAssertTrue(app.textFields["task.title"].waitForExistence(timeout: 5))
-        XCTAssertEqual(app.textFields["task.title"].value as? String, "整理书架")
-        app.checkBoxes["task.completed"].click()
-        app.buttons["task.save"].click()
+        XCTAssertTrue(input("copy.guidance.c3405f8c7d9d").waitForExistence(timeout: 5))
+        XCTAssertEqual(input("copy.guidance.c3405f8c7d9d").value as? String, "整理书架")
+        app.checkBoxes.matching(localized("nav.completed")).firstMatch.click()
+        button("copy.action.a3030bf8f16d").click()
         XCTAssertTrue(app.descendants(matching: .any)["plans.tasks.empty"].waitForExistence(timeout: 5))
         filter("Pending")
         XCTAssertTrue(taskButton("整理书架").exists)
-        let search = app.textFields["plans.taskSearch"]; search.click()
+        let search = input("copy.guidance.5d02c355dcc5"); search.click()
         search.typeText("UNDATED")
         XCTAssertEqual(search.value as? String, "UNDATED")
         mode("wishes")
-        XCTAssertTrue(app.buttons["wish.grant.new"].waitForExistence(timeout: 5))
+        XCTAssertTrue(button("plans.action.addWishes").waitForExistence(timeout: 5))
         mode("tasks")
-        XCTAssertEqual(app.textFields["plans.taskSearch"].value as? String, "UNDATED")
-        app.descendants(matching: .any)["nav.home"].firstMatch.click()
-        app.buttons["home.upcoming"].click()
-        let pending = app.radioGroups["plans.taskFilter"].radioButtons[Copy.text("plans.filter.pending", language: .chinese)]
+        XCTAssertEqual(input("copy.guidance.5d02c355dcc5").value as? String, "UNDATED")
+        link("nav.home").click()
+        containingButton(Copy.text("plans.filter.pending", language: .chinese)).click()
+        let pending = app.radioGroups[Copy.text("plans.filter.label", language: .chinese)].radioButtons[Copy.text("plans.filter.pending", language: .chinese)]
         let selected = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == '1' OR value == 1"), object: pending)
         XCTAssertEqual(XCTWaiter.wait(for: [selected], timeout: 5), .completed)
-        XCTAssertFalse(app.radioGroups["plans.taskFilter"].radioButtons["Upcoming"].exists)
-        XCTAssertEqual(app.textFields["plans.taskSearch"].value as? String, "")
+        XCTAssertFalse(app.radioGroups[Copy.text("plans.filter.label", language: .chinese)].radioButtons["Upcoming"].exists)
+        XCTAssertEqual(input("copy.guidance.5d02c355dcc5").value as? String, "")
         try screenshot("plans-unified-populated-light")
-        app.descendants(matching: .any)["nav.home"].firstMatch.click()
-        app.buttons["home.wishes"].click()
-        XCTAssertTrue(app.buttons["wish.grant.new"].waitForExistence(timeout: 5))
+        link("nav.home").click()
+        containingButton(Copy.text("copy.status.cad05cf5be73", language: .chinese)).click()
+        XCTAssertTrue(button("plans.action.addWishes").waitForExistence(timeout: 5))
     }
     func testUnifiedPlansDarkCompact() throws {
         launch(page: "tasks", populated: true, dark: true, reduce: true, compact: true)
-        let filters = app.radioGroups["plans.taskFilter"]
+        let filters = app.radioGroups[Copy.text("plans.filter.label", language: .chinese)]
         XCTAssertEqual(filters.radioButtons.count, 2)
         XCTAssertFalse(filters.radioButtons["Upcoming"].exists)
-        XCTAssertTrue(app.buttons["task.new"].isHittable)
+        XCTAssertTrue(button("copy.action.718e58cc20d6").waitForExistence(timeout: 8))
+        XCTAssertTrue(button("copy.action.718e58cc20d6").isHittable)
         XCTAssertTrue(taskButton("OVERDUE_FIXTURE").exists)
         XCTAssertTrue(taskButton("FUTURE_FIXTURE").exists)
         XCTAssertTrue(taskButton("UNDATED_FIXTURE").exists)
         try screenshot("plans-unified-populated-dark-compact-reduced")
         filter("Completed")
-        XCTAssertFalse(app.buttons["task.new"].exists)
+        XCTAssertFalse(button("copy.action.718e58cc20d6").exists)
         XCTAssertTrue(taskButton("整理书架").exists)
         try screenshot("plans-completed-dark-compact-reduced")
     }
     func testWishLedgerDetailUsesExistingActions() {
         launch(page: "wishes", populated: true)
         XCTAssertTrue(app.staticTexts["2026-10-09"].exists)
-        XCTAssertTrue(app.staticTexts["Grant History"].exists)
-        XCTAssertEqual(app.buttons.matching(identifier: "wish.grant.new").count, 1)
-        let record = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'wish.grant.open.'")).firstMatch
+        XCTAssertTrue(app.staticTexts[Copy.text("copy.status.47ada653c100", language: .chinese)].exists)
+        XCTAssertEqual(app.buttons.matching(localized("plans.action.addWishes")).count, 1)
+        let record = grantRecord
         XCTAssertTrue(record.isHittable); record.click()
-        XCTAssertTrue(app.buttons["wish.grant.detail.close"].waitForExistence(timeout: 5))
+        XCTAssertTrue(button("copy.action.3fd47edce45b").waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["一起看日落"].exists)
-        XCTAssertTrue(app.buttons["wish.grant.detail.close"].isHittable)
-        app.buttons["wish.grant.detail.close"].click()
+        XCTAssertTrue(button("copy.action.3fd47edce45b").isHittable)
+        button("copy.action.3fd47edce45b").click()
         XCTAssertEqual(app.sheets.count, 0)
     }
     func testCompactLayoutAndReduceMotion() throws {
         launch(page: "tasks", populated: true, reduce: true, compact: true)
-        XCTAssertTrue(app.buttons["task.new"].isHittable)
-        XCTAssertTrue(app.radioGroups["plans.taskFilter"].radioButtons[Copy.text("plans.filter.pending", language: .chinese)].isHittable)
-        XCTAssertTrue(app.textFields["plans.taskSearch"].isHittable)
+        XCTAssertTrue(button("copy.action.718e58cc20d6").waitForExistence(timeout: 8))
+        XCTAssertTrue(button("copy.action.718e58cc20d6").isHittable)
+        XCTAssertTrue(app.radioGroups[Copy.text("plans.filter.label", language: .chinese)].radioButtons[Copy.text("plans.filter.pending", language: .chinese)].isHittable)
+        XCTAssertTrue(input("copy.guidance.5d02c355dcc5").isHittable)
         try screenshot("tasks-populated-light-compact-reduced")
-        app.buttons["task.new"].click()
-        XCTAssertTrue(app.buttons["sheet.cancel"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["task.save"].isHittable)
-        app.buttons["sheet.cancel"].click()
+        button("copy.action.718e58cc20d6").click()
+        XCTAssertTrue(button("copy.action.2cd0f3be8738").waitForExistence(timeout: 5))
+        XCTAssertTrue(button("copy.action.a3030bf8f16d").isHittable)
+        button("copy.action.2cd0f3be8738").click()
         launch(page: "wishes", populated: true, dark: true, reduce: true, compact: true)
-        XCTAssertTrue(app.buttons["wish.grant.new"].isHittable)
+        XCTAssertTrue(button("plans.action.addWishes").isHittable)
         try screenshot("wishes-populated-dark-compact-reduced")
-        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'wish.grant.open.'")).firstMatch.click()
-        XCTAssertTrue(app.buttons["wish.grant.detail.close"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["wish.grant.detail.close"].isHittable)
-        app.buttons["wish.grant.detail.close"].click()
+        grantRecord.click()
+        XCTAssertTrue(button("copy.action.3fd47edce45b").waitForExistence(timeout: 5))
+        XCTAssertTrue(button("copy.action.3fd47edce45b").isHittable)
+        button("copy.action.3fd47edce45b").click()
         for dark in [false, true] {
             launch(page: "home", populated: true, dark: dark, reduce: true, compact: true)
-            XCTAssertTrue(app.buttons["home.pending"].isHittable)
+            XCTAssertTrue(containingButton(Copy.text("plans.filter.pending", language: .chinese)).isHittable)
             try screenshot("home-populated-\(dark ? "dark" : "light")-compact-reduced")
         }
     }
     func testTaskActionAndClosableSheet() {
         launch(page: "tasks")
-        app.buttons["task.new"].click()
-        let title = app.textFields["task.title"]; XCTAssertTrue(title.waitForExistence(timeout: 5)); title.click(); title.typeText("UI_BEHAVIOR_TASK"); app.textFields["task.notes"].click()
+        button("copy.action.718e58cc20d6").click()
+        let title = input("copy.guidance.c3405f8c7d9d"); XCTAssertTrue(title.waitForExistence(timeout: 5)); title.click(); title.typeText("UI_BEHAVIOR_TASK"); app.textViews.matching(localized("copy.guidance.daede9881787")).firstMatch.click()
         XCTAssertEqual(title.value as? String, "UI_BEHAVIOR_TASK")
-        let save = app.buttons["task.save"]
+        let save = button("copy.action.a3030bf8f16d")
         let enabled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == true"), object: save)
         XCTAssertEqual(XCTWaiter.wait(for: [enabled], timeout: 5), .completed)
         XCTAssertTrue(save.isHittable, "Save must be reachable in the task sheet")
         save.click()
-        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "UI_BEHAVIOR_TASK")).firstMatch.waitForExistence(timeout: 5))
-        app.buttons["task.new"].click(); XCTAssertTrue(app.buttons["sheet.cancel"].waitForExistence(timeout: 5)); app.buttons["sheet.cancel"].click()
-        XCTAssertFalse(app.textFields["task.title"].exists)
+        XCTAssertTrue(containingButton("UI_BEHAVIOR_TASK").waitForExistence(timeout: 5))
+        button("copy.action.718e58cc20d6").click(); XCTAssertTrue(button("copy.action.2cd0f3be8738").waitForExistence(timeout: 5)); button("copy.action.2cd0f3be8738").click()
+        XCTAssertFalse(input("copy.guidance.c3405f8c7d9d").exists)
     }
     func testMenuGiftEditorAndEmptySubmission() {
         launch()
@@ -513,17 +558,17 @@ import TogetherCore
     }
     func testSealedGiftPrivacyAndOneAutomaticModal() {
         launch(page: "reveal", populated: true)
-        XCTAssertTrue(app.buttons["gift.open"].waitForExistence(timeout: 8))
+        XCTAssertTrue(giftSlider.waitForExistence(timeout: 8))
         XCTAssertFalse(app.staticTexts["PRIVATE_FIXTURE_GIFT_CONTENT"].exists)
         XCTAssertFalse(app.buttons["gift.savePhoto"].exists)
         XCTAssertFalse(app.buttons["audio.playPause"].exists)
-        app.buttons["gift.open"].click()
+        openGift()
         XCTAssertTrue(app.staticTexts["gift.privateText"].waitForExistence(timeout: 5))
         let savePhoto = app.buttons["gift.savePhoto"]
         if !savePhoto.isHittable { app.scrollViews.firstMatch.scroll(byDeltaX: 0, deltaY: -500) }
         XCTAssertTrue(savePhoto.isHittable)
         app.buttons["gift.received"].click()
-        XCTAssertFalse(app.buttons["gift.open"].exists)
+        XCTAssertFalse(giftSlider.exists)
         XCTAssertEqual(app.sheets.count, 0)
     }
     private func openHistory() {
@@ -551,7 +596,7 @@ import TogetherCore
         let destination = root.appendingPathComponent("user-export")
         try FileManager.default.createDirectory(at: destination, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: destination) }
-        app.buttons["gift.open"].click()
+        openGift()
         XCTAssertTrue(app.buttons["audio.playPause"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["audio.playPause"].label.contains("Play") || app.buttons["audio.playPause"].label.contains("播放"))
         let save = app.buttons["gift.savePhoto"]
@@ -569,10 +614,10 @@ import TogetherCore
         app.buttons["gift.received"].click()
         app.terminate(); app.launch(); reopenQAHost(); app.activate()
         XCTAssertTrue(app.descendants(matching: .any)["nav.home"].waitForExistence(timeout: 10))
-        XCTAssertFalse(app.buttons["gift.open"].exists)
+        XCTAssertFalse(giftSlider.exists)
         openHistory()
         app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'gift.history.open.'")).firstMatch.click()
-        XCTAssertTrue(app.buttons["gift.open"].waitForExistence(timeout: 5))
+        XCTAssertTrue(giftSlider.waitForExistence(timeout: 5))
         app.buttons["gift.close"].click()
     }
     func testSnapshotMatrix() throws {
@@ -590,9 +635,9 @@ import TogetherCore
             for reduce in [false, true] {
                 let name = "reveal-\(dark ? "dark" : "light")-\(reduce ? "reduced" : "normal")"
                 launch(page: "reveal", populated: true, dark: dark, reduce: reduce, name: name)
-                XCTAssertTrue(app.buttons["gift.open"].waitForExistence(timeout: 8))
+                XCTAssertTrue(giftSlider.waitForExistence(timeout: 8))
                 try screenshot(name + "-sealed")
-                app.buttons["gift.open"].click()
+                openGift()
                 XCTAssertTrue(app.buttons["gift.received"].waitForExistence(timeout: 5))
                 try screenshot(name + "-opened")
             }
@@ -607,13 +652,13 @@ import TogetherCore
             launch(page: "bills", dark: dark, reduce: true, compact: true)
             app.buttons["finance.new"].click()
             XCTAssertTrue(app.textFields["finance.bill.title"].waitForExistence(timeout: 5))
-            app.buttons["finance.currency.open"].click()
-            XCTAssertTrue(app.textFields["finance.currency.search"].waitForExistence(timeout: 5))
+            currencyTrigger.click()
+            XCTAssertTrue(currencySearch.waitForExistence(timeout: 5))
             Thread.sleep(forTimeInterval: 1)
             try screenshot("currency-picker-\(mode)-compact-reduced")
             launch(page: "reveal", populated: true, dark: dark, reduce: false)
-            XCTAssertTrue(app.buttons["gift.open"].waitForExistence(timeout: 8))
-            app.buttons["gift.open"].click()
+            XCTAssertTrue(giftSlider.waitForExistence(timeout: 8))
+            openGift()
             XCTAssertTrue(app.buttons["gift.received"].waitForExistence(timeout: 5))
             try screenshot("reveal-\(mode)-normal-opened")
             XCTAssertTrue(app.buttons["gift.received"].isHittable)
@@ -634,19 +679,19 @@ import TogetherCore
         let title = app.textFields["finance.expense.title"], original = app.textFields["finance.amount.original"]
         XCTAssertTrue(title.waitForExistence(timeout: 5)); title.click(); title.typeText("UI_FINANCE_EXPENSE")
         original.click(); original.typeText("218.01")
-        app.buttons["finance.currency.open"].click()
-        XCTAssertTrue(app.textFields["finance.currency.search"].waitForExistence(timeout: 5))
+        currencyTrigger.click()
+        XCTAssertTrue(currencySearch.waitForExistence(timeout: 5))
         enterCommittedSearch("USD")
         // Filtering moves USD to a different row. XCTest idle does not imply
         // that SwiftUI's next layout/snapshot is committed; wait for the real
         // result set before resolving a coordinate for the row.
-        let filtered = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: app.buttons["finance.currency.CNY"])
+        let filtered = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: currencyOption("CNY"))
         XCTAssertEqual(XCTWaiter.wait(for: [filtered], timeout: 5), .completed)
         try screenshot("currency-search-before-click")
         app.buttons["finance.currency.USD"].click()
         try screenshot("currency-search-after-click")
         let debug = XCTAttachment(string: app.debugDescription); debug.name = "currency-click-hierarchy"; debug.lifetime = .keepAlways; add(debug)
-        XCTAssertFalse(app.textFields["finance.currency.search"].exists, "Currency row center must activate selection and close the popover")
+        XCTAssertFalse(currencySearch.exists, "Currency row center must activate selection and close the popover")
         // macOS SwiftUI can expose an empty TextField's prompt as its AX value
         // without setting AXPlaceholderValue. Wait for the data-bound change;
         // accept only the actual prompt, never arbitrary nonempty text.
@@ -665,7 +710,7 @@ import TogetherCore
         app.buttons["finance.new"].click()
         XCTAssertTrue(app.textFields["finance.bill.title"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.descendants(matching: .any)["finance.dayWheel"].exists)
-        app.buttons["sheet.cancel"].click()
+        button("copy.action.2cd0f3be8738").click()
         XCTAssertTrue(app.buttons["finance.new"].isHittable)
     }
     func testFinanceProvisionalConfirmationAndSettings() throws {
@@ -684,10 +729,10 @@ import TogetherCore
         XCTAssertEqual(XCTWaiter.wait(for: [closed], timeout: 5), .completed, "Successful reconciliation must close the editor")
         XCTAssertTrue(row.waitForExistence(timeout: 5)); row.click()
         XCTAssertFalse(app.buttons["finance.review.correct"].exists)
-        app.buttons["sheet.cancel"].click()
+        button("copy.action.2cd0f3be8738").click()
         XCTAssertEqual(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'finance.expense.open.' AND label CONTAINS 'FINANCE_PROVISIONAL_FIXTURE'")).count, 1)
         app.buttons["finance.settings"].click()
-        XCTAssertTrue(app.buttons["finance.save"].waitForExistence(timeout: 5)); app.buttons["sheet.cancel"].click()
+        XCTAssertTrue(app.buttons["finance.save"].waitForExistence(timeout: 5)); button("copy.action.2cd0f3be8738").click()
         XCTAssertFalse(app.buttons["finance.save"].exists)
         try screenshot("expenses-confirmed-light-reduced")
     }
@@ -715,20 +760,20 @@ import TogetherCore
             app.buttons["finance.new"].click()
             XCTAssertTrue(app.textFields["finance.bill.title"].waitForExistence(timeout: 5))
             XCTAssertTrue(app.buttons["finance.save"].isHittable)
-            XCTAssertTrue(app.buttons["sheet.cancel"].isHittable)
+            XCTAssertTrue(button("copy.action.2cd0f3be8738").isHittable)
             try screenshot("bill-editor-\(mode)-compact-reduced")
-            app.buttons["finance.currency.open"].click()
-            XCTAssertTrue(app.textFields["finance.currency.search"].waitForExistence(timeout: 5))
+            currencyTrigger.click()
+            XCTAssertTrue(currencySearch.waitForExistence(timeout: 5))
             try screenshot("currency-picker-\(mode)-compact-reduced")
             enterCommittedSearch("JPY")
-            let filtered = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: app.buttons["finance.currency.CNY"])
+            let filtered = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: currencyOption("CNY"))
             XCTAssertEqual(XCTWaiter.wait(for: [filtered], timeout: 5), .completed)
-            XCTAssertTrue(app.buttons["finance.currency.JPY"].isHittable)
+            XCTAssertTrue(currencyOption("JPY").isHittable)
             // Resolve a fresh identifier query after the input UI settles.
-            app.buttons.matching(identifier: "finance.currency.JPY").firstMatch.click()
-            XCTAssertFalse(app.textFields["finance.currency.search"].exists)
-            XCTAssertTrue(app.buttons["finance.currency.open"].label.contains("JPY"))
-            app.buttons["sheet.cancel"].click()
+            currencyOption("JPY").click()
+            XCTAssertFalse(currencySearch.exists)
+            XCTAssertTrue(currencyTrigger.label.contains("JPY"))
+            button("copy.action.2cd0f3be8738").click()
             XCTAssertEqual(app.sheets.count, 0)
 
             launch(page: "finance-settings", populated: true, dark: dark, reduce: true, compact: true)
@@ -739,7 +784,7 @@ import TogetherCore
             XCTAssertEqual(XCTWaiter.wait(for: [centered], timeout: 5), .completed, "Personal cycle must center its persisted day 15")
             XCTAssertTrue(app.buttons["finance.save"].isHittable)
             try screenshot("finance-settings-personal-\(mode)-compact-reduced")
-            app.buttons["sheet.cancel"].click()
+            button("copy.action.2cd0f3be8738").click()
             XCTAssertEqual(app.sheets.count, 0)
         }
     }

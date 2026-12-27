@@ -354,10 +354,13 @@ class BusinessCommands(
         day: Int,
         zone: String,
         category: String,
+        startMonth: FinanceMonth? = null,
+        minuteOfDay: Int? = null,
     ): PlannedMutation {
+        requireProtocol(day in 1..31 && (minuteOfDay == null || minuteOfDay in 0..1439), "INVALID_DATE")
         val month = FinanceMonth.at(now, zone)
         val today = CivilDate.parse(dayKey(now, zone))
-        val start = if (FinancialCalendar.day(month, day, zone) < today) month.next else month
+        val start = startMonth ?: if (FinancialCalendar.day(month, day, zone) < today) month.next else month
         return record(
             uid(),
             "recurringBill",
@@ -368,7 +371,7 @@ class BusinessCommands(
                 "day" to LogValue.integer(day.toLong()),
                 "zone" to LogValue.string(zone),
                 "startMonth" to logData(start.json()),
-                "minute" to LogValue.nil,
+                "minute" to (minuteOfDay?.let { LogValue.integer(it.toLong()) } ?: LogValue.nil),
                 "category" to LogValue.string(category),
             ),
         )
@@ -500,6 +503,30 @@ enum class Relationship {
 }
 
 object BusinessQueries {
+    private val taskOrder = compareBy<ProjectedEntity> { it.fields.date("dueAt") ?: Long.MAX_VALUE }.thenBy { it.id }
+    data class HomeSummary(val pending: Int, val upcoming: Int, val remaining: Long, val nearest: List<ProjectedEntity>)
+
+    fun homeSummary(snapshot: Snapshot, now: Instant): HomeSummary {
+        val nearest = ArrayList<ProjectedEntity>(3)
+        val time = now.toEpochMilli()
+        var pending = 0
+        var upcoming = 0
+        for (task in snapshot.entities.values) {
+            if (task.base.entityType != "task" || task.deletedAt != null || task.fields.text("status") == "completed") continue
+            pending++
+            if ((task.fields.date("dueAt") ?: Long.MIN_VALUE) <= time) continue
+            upcoming++
+            // Keep only the three visible tasks without sorting the entire ledger.
+            val position = nearest.binarySearch(task, taskOrder).inv()
+            if (position in 0..2) {
+                if (nearest.size == 3) nearest.removeAt(2)
+                nearest.add(position, task)
+            }
+        }
+        val fulfilled = snapshot.wishes.values.count { it.grantId in snapshot.grantTotals && it.status == "fulfilled" }
+        return HomeSummary(pending, upcoming, snapshot.grantTotals.values.sum() - fulfilled, nearest)
+    }
+
     fun tasks(snapshot: Snapshot, filter: String, now: Instant) =
         snapshot
             .of("task")
@@ -516,7 +543,7 @@ object BusinessQueries {
             .let {
                 if (filter == "completed")
                     it.sortedByDescending { e -> e.fields.date("completedAt") ?: 0 }
-                else it.sortedWith(compareBy<ProjectedEntity> { e -> e.fields.date("dueAt") ?: Long.MAX_VALUE }.thenBy { e -> e.id })
+                else it.sortedWith(taskOrder)
             }
 
     data class Reminder(val id: String, val entityId: String, val kind: String)

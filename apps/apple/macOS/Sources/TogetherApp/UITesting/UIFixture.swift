@@ -56,7 +56,7 @@ struct UIFixture {
             return model
         }
         let now = ISO8601DateFormatter().date(from: "2026-10-09T04:00:00Z")!, clock = FixedDateProvider(now)
-        let deviceCase = page.hasPrefix("devices") ? "Synthetic device UI " + snapshotName + page : nil
+        let deviceCase = page.hasPrefix("devices") ? "Synthetic device UI " + root.lastPathComponent + snapshotName + page : nil
         func deviceID(_ role: String, fallback: String) -> UUID { deviceCase.map { StableID.make($0 + role) } ?? UUID(uuidString: fallback)! }
         let ia = try DeviceIdentity(deviceId: deviceID("a", fallback: "00000000-0000-0000-0000-000000000001"), userId: UUID(uuidString: "00000000-0000-0000-0000-000000000101")!, initialSpaceId: deviceID("space-a", fallback: "00000000-0000-0000-0000-000000000201"), privateKeyData: Data(repeating: 1, count: 32), timeZoneIdentifier: "Asia/Shanghai", protocolVersion: 3)
         let ib = try DeviceIdentity(deviceId: deviceID("b", fallback: "00000000-0000-0000-0000-000000000002"), userId: UUID(uuidString: "00000000-0000-0000-0000-000000000102")!, initialSpaceId: deviceID("space-b", fallback: "00000000-0000-0000-0000-000000000202"), privateKeyData: Data(repeating: 2, count: 32), timeZoneIdentifier: "Asia/Shanghai", protocolVersion: 3)

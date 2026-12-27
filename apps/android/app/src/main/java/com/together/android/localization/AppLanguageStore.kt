@@ -5,6 +5,7 @@ import android.content.ContextWrapper
 import android.content.res.Configuration
 import android.content.res.Resources
 import android.os.LocaleList
+import androidx.core.content.edit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
@@ -19,12 +20,12 @@ class AppLanguageStore(private val context: Context) {
     init {
         // Persist the first choice so a later system-language change cannot silently alter the app.
         if (preferences.getString("language", null) != initial.tag)
-            preferences.edit().putString("language", initial.tag).apply()
+            preferences.edit { putString("language", initial.tag) }
     }
 
     fun select(value: AppLanguage) {
         if (current.value == value) return
-        preferences.edit().putString("language", value.tag).apply()
+        preferences.edit { putString("language", value.tag) }
         current.value = value
     }
 

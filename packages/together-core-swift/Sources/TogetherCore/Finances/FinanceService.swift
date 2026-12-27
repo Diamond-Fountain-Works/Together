@@ -150,7 +150,12 @@ import Foundation
         return ((try? repository.load([PaymentMethodProfile].self, key: "private-payment-methods")) ?? []).filter { $0.ownerId == identity.descriptor.userId && $0.deletedAt == nil }
     }
     var visiblePaymentMethods: [PaymentMethodProfile] {
-        (ownPrivatePaymentMethods + snapshot.finance.paymentMethods.values.filter { entry in entry.deletedAt == nil && entry.isShared && !ownPrivatePaymentMethods.contains(where: { card in card.id == entry.id }) }).sorted { $0.id.uuidString < $1.id.uuidString }
+        let local = ownPrivatePaymentMethods
+        let privateIDs = Set(local.map(\.id))
+        let shared = snapshot.finance.paymentMethods.values.filter {
+            $0.deletedAt == nil && $0.isShared && !privateIDs.contains($0.id)
+        }
+        return (local + shared).sorted { $0.id.uuidString < $1.id.uuidString }
     }
     func savePaymentMethod(_ item: PaymentMethodProfile) throws {
         guard item.ownerId == identity.descriptor.userId, context.members.contains(item.holderId), item.isValid else { throw FinanceError.invalidCard }

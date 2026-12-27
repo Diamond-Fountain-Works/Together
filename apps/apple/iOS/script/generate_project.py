@@ -47,6 +47,7 @@ for path in sorted((MAC / "Sources/TogetherApp").rglob("*.swift")):
     files.append(path)
 source_refs = [file_reference(path, "sourcecode.swift") for path in files]
 resource_files = [
+    (MAC / "Sources/TogetherApp/Web/TogetherWelcome.html", "text.html"),
     (ROOT / "Resources/Assets.xcassets", "folder.assetcatalog"),
     *[(MAC / ("Sources/TogetherApp/Resources/" + name), kind) for name, kind in [
         ("ReleaseNotes.json", "text.json"), ("InfoPlist.xcstrings", "text.json.xcstrings"),

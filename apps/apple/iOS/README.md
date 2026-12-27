@@ -6,15 +6,9 @@ layouts use one business implementation. It targets iOS/iPadOS 15 and ARM64.
 
 ## Phone and tablet presentation
 
-The native phone drawer follows the Android destinations: Home, Plans, Wishes,
-Our Finances, Connection and Settings. Plans contains Pending and Completed;
-Finances contains Reserves, Expenses and Bills. The same ApplicationModel and
-signed core serve every layout. Regular-width iPads retain native split navigation;
-landscape iPhones keep the drawer. Gifts are overflow actions rather than a page.
+The [shared React interface](../../web/README.md) uses a four-item bottom tab bar on compact screens and a sidebar from 720 CSS pixels. Connection and Settings are available in the toolbar or its overflow menu on phones. Plans contains Pending and Completed. Finances contains Reserves, Expenses and Bills. Gifts open from the menu or an unread notification.
 
-Forms reflow at compact/accessibility sizes; the keyboard and safe area determine
-sheet height. iOS uses native currency/day wheels, and preserves search/filter
-state while navigating. Photos can be selected with PHPicker or Files. PHPicker
+Currency search, day selection and date wheels run in the offline document. Native sheets own presentation and storage. Photos can be selected with PHPicker or Files. PHPicker
 requests the selected current representation and copies its file without UIImage
 re-encoding; library edits may already be part of that representation. Use Files
 when exact bytes of an independently held original are required. Selection staging

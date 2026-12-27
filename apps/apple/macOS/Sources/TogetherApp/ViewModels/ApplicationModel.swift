@@ -17,16 +17,6 @@ enum AppSection: String, CaseIterable, Identifiable {
     var title: String { switch self {
         case .home: Copy.text("nav.home"); case .plans: Copy.text("nav.plans"); case .wishes: Copy.text("nav.wishes"); case .finances: Copy.text("finance.title"); case .connection: Copy.text("nav.connection"); case .settings: Copy.text("nav.settings")
     } }
-    var icon: String {
-        switch self {
-        case .home: "house"
-        case .plans: "checklist"
-        case .wishes: "sparkles"
-        case .finances: "chart.pie"
-        case .connection: "point.3.connected.trianglepath.dotted"
-        case .settings: "person.crop.circle"
-        }
-    }
 }
 enum AppSheet: Identifiable {
     case task(UUID?), nextTime(UUID), grant, grantDetail(UUID), wish(UUID), adjustment(UUID), crop, advisor, whatsNew, initialSetup, giftEditor(UUID?), giftHistory, giftReveal([UUID], Bool)
@@ -130,7 +120,7 @@ enum AppSheet: Identifiable {
     var financialNotificationSignature = ""
     var financialNotificationTask: Task<Void, Never>?
     @Published var taskFilter: TaskListFilter = .pending
-    @Published var taskSearch = ""
+    // React filters locally. Retain the query for navigation without publishing the whole list per keystroke.
     @Published var taskScrollAnchors: [TaskListFilter: UUID] = [:]
     @Published var grantScrollAnchor: String?
     @Published var sheet: AppSheet?
@@ -283,16 +273,9 @@ enum AppSheet: Identifiable {
         show(.giftReveal([gift.id], false))
     }
     func reply(to id: UUID) { noteUserInteraction(); pendingSheets.insert(.giftEditor(id), at: 0); dismissSheet() }
-    var tasks: [TodoTask] { engine.snapshot.tasks.values.filter { $0.deletedAt == nil }.sorted {
-        let left = $0.dueAt ?? .distantFuture, right = $1.dueAt ?? .distantFuture
-        return left == right ? $0.id.uuidString < $1.id.uuidString : left < right
-    } }
-    var pendingTasks: [TodoTask] { tasks.filter { $0.status != .completed } }
-    var upcomingTasks: [TodoTask] { tasks.filter { $0.status != .completed && ($0.dueAt.map { $0 > currentDate } ?? false) } }
-    var completedTasks: [TodoTask] { tasks.filter { $0.status == .completed }.sorted {
-        let left = $0.completedAt ?? .distantPast, right = $1.completedAt ?? .distantPast
-        return left == right ? $0.id.uuidString < $1.id.uuidString : left > right
-    } }
+    var pendingTasks: [TodoTask] { engine.workspace.pending }
+    var upcomingTasks: ArraySlice<TodoTask> { engine.workspace.upcoming(at: currentDate) }
+    var completedTasks: [TodoTask] { engine.workspace.completed }
     func openPlans(_ mode: PlansMode, filter: TaskListFilter = .pending) {
         if mode == .tasks { taskFilter = filter }
         section = mode == .wishes ? .wishes : .plans

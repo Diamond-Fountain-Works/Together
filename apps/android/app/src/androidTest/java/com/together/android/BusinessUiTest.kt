@@ -83,11 +83,7 @@ class BusinessUiTest {
 
     private fun text(id: Int) = instrumentation.targetContext.getString(id)
 
-    private fun navigate(page: String) {
-        if (compose.onAllNodesWithTag("navigation.open").fetchSemanticsNodes().isNotEmpty())
-            compose.onNodeWithTag("navigation.open").performClick()
-        compose.onNodeWithTag("nav.$page").performClick()
-    }
+    private fun navigate(page: String) = WebControls.tap("nav.$page")
 
     private fun waitFor(condition: () -> Boolean) {
         try {
@@ -107,16 +103,13 @@ class BusinessUiTest {
         }
     }
 
-    private fun save(tag: String = "sheet.save") {
-        // OEM keyboards animate their own window after scrolling/focus changes. Finish that
-        // interaction before computing touch coordinates; this still exercises the real button.
-        androidx.test.espresso.Espresso.closeSoftKeyboard()
-        compose.waitForIdle()
-        compose.onNodeWithTag(tag).assertIsDisplayed().assertIsEnabled().performClick()
-    }
-
     private fun capture(name: String) {
         compose.waitForIdle()
+        if (name != "gift-audio-editor" && name != "gift-opened") {
+            if (name == "tasks-completed") WebControls.check("//body[not(.//*[@data-glass-moving])]")
+            WebControls.awaitPaint()
+        }
+        instrumentation.uiAutomation.waitForIdle(250, 5000)
         require(Regex("[a-z0-9-]+").matches(name))
         val prefix =
             InstrumentationRegistry.getArguments().getString("capturePrefix") ?: "phone-light"
@@ -139,9 +132,9 @@ class BusinessUiTest {
         val authority = instrumentation.context.packageName + ".stalled-media"
         val status = android.net.Uri.parse("content://$authority/status")
         val release = android.net.Uri.parse("content://$authority/release")
-        compose.onNodeWithTag("app.actions").performClick()
-        compose.onNodeWithTag("menu.gift").performClick()
-        compose.onNodeWithText(text(R.string.action_add_photo)).performScrollTo().performClick()
+        WebControls.tap("app.actions")
+        WebControls.tap("menu.gift")
+        WebControls.tap("gift.photo")
         try {
             waitFor {
                 resolver.query(status, null, null, null, null)?.use {
@@ -151,8 +144,8 @@ class BusinessUiTest {
             withTimeout(3000) {
                 space.repo.saveDraft(GiftDraft("Synthetic draft remains editable"))
             }
-            compose.onNodeWithTag("media.importing").assertExists()
-            compose.onNodeWithTag("sheet.close").performClick()
+            WebControls.expect("media.importing")
+            WebControls.tap("gift.editor.close")
             compose.waitUntil(3000) {
                 compose.onAllNodesWithTag("gift.editor").fetchSemanticsNodes().isEmpty()
             }
@@ -182,9 +175,9 @@ class BusinessUiTest {
                 )
             android.os.ParcelFileDescriptor.AutoCloseInputStream(permission).use { it.readBytes() }
         }
-        compose.onNodeWithTag("app.actions").performClick()
-        compose.onNodeWithTag("menu.gift").performClick()
-        compose.onNodeWithText(text(R.string.action_record_audio)).performScrollTo().performClick()
+        WebControls.tap("app.actions")
+        WebControls.tap("menu.gift")
+        WebControls.tap("gift.record")
         // A native permission window temporarily owns all semantics. Wait on the actual OS
         // permission before querying Compose; do not click/grant a physical permission in code.
         if (android.os.Build.HARDWARE !in setOf("ranchu", "goldfish")) {
@@ -202,18 +195,13 @@ class BusinessUiTest {
                 ) == android.content.pm.PackageManager.PERMISSION_GRANTED,
             )
         }
-        compose.waitUntil(10000) {
-            compose
-                .onAllNodesWithText(text(R.string.action_stop_recording))
-                .fetchSemanticsNodes()
-                .isNotEmpty()
-        }
+        WebControls.expect("gift.stop")
         Thread.sleep(1200)
-        compose.onNodeWithText(text(R.string.action_pause)).performClick()
+        WebControls.tap("gift.pause")
         Thread.sleep(250)
-        compose.onNodeWithText(text(R.string.action_resume)).performClick()
+        WebControls.tap("gift.pause")
         Thread.sleep(800)
-        compose.onNodeWithText(text(R.string.action_stop_recording)).performClick()
+        WebControls.tap("gift.stop")
         waitFor { space.repo.state.value.draft.audioAssetId != null }
         compose.onNodeWithTag("audio.play").performScrollTo().assertIsEnabled()
         compose.onNodeWithTag("audio.play").performClick()
@@ -228,7 +216,7 @@ class BusinessUiTest {
         compose.onNodeWithText(text(R.string.action_pause)).performClick()
         compose.onNodeWithText(text(R.string.action_play)).assertIsDisplayed()
         capture("gift-audio-editor")
-        compose.onNodeWithTag("sheet.save").performClick()
+        WebControls.tap("gift.send")
         waitFor {
             space.repo.state.value.snapshot.gifts.values.any {
                 it.entity.fields.id("senderId") == space.repo.state.value.descriptor?.userId
@@ -255,97 +243,94 @@ class BusinessUiTest {
     @Test
     fun taskEditorFlexibleLaterEditCompleteReopenAndTombstone() {
         navigate("plans")
-        compose.onNodeWithTag("task.new").performClick()
-        compose.onNodeWithTag("task.title").performTextInput("Synthetic UI flexible")
+        compose.openSheet("task.new", "task.editor")
+        WebControls.input("task.title","Synthetic UI flexible")
         androidx.test.espresso.Espresso.closeSoftKeyboard()
         compose.waitForIdle()
-        compose.onNodeWithTag("task.recurrence").performScrollTo().performClick()
-        waitFor {
-            compose
-                .onAllNodesWithText(text(R.string.label_flexible))
-                .fetchSemanticsNodes()
-                .isNotEmpty()
-        }
-        compose.onNodeWithText(text(R.string.label_flexible)).performClick()
+        WebControls.click("//*[contains(@class,'recurrence')]//*[@role='combobox']")
+        WebControls.click("(//*[@role='option'])[3]")
+        WebControls.check("//*[@id='task.save' and not(//*[@role='option'])]")
         capture("task-editor")
-        save("task.save")
+        WebControls.tap("task.save")
         waitFor { space.repo.state.value.snapshot.of("task").size == 1 }
         val id = space.repo.state.value.snapshot.of("task").single().id
+        WebControls.expect("task.toggle.$id")
         capture("tasks-pending")
-        compose.onNodeWithTag("task.complete.$id").performClick()
-        compose.onNodeWithTag("sheet.save").performClick()
+        WebControls.tap("task.toggle.$id")
+        compose.awaitSheet("task.next")
+        WebControls.tap("next.save")
         waitFor {
             space.repo.state.value.snapshot.entities[id]?.fields?.text("status") == "completed"
         }
         assertEquals(1, space.repo.state.value.snapshot.of("task").size)
-        compose.onNodeWithTag("tasks.completed").performClick()
+        WebControls.tab("plans.taskFilter",2)
+        WebControls.check("//*[@id='task.open.$id']//s[text()='Synthetic UI flexible']")
         capture("tasks-completed")
-        compose.onNodeWithText("Synthetic UI flexible").performClick()
-        compose.onNodeWithTag("task.title").performTextReplacement("Synthetic UI edited")
-        save("task.save")
+        compose.openSheet("task.open.$id", "task.editor")
+        WebControls.input("task.title","Synthetic UI edited")
+        WebControls.tap("task.save")
         waitFor {
             space.repo.state.value.snapshot.entities[id]?.fields?.text("title") ==
                 "Synthetic UI edited"
         }
-        compose.onNodeWithTag("task.complete.$id").performClick()
-        compose.onNodeWithTag("tasks.pending").performClick()
-        waitFor { compose.onAllNodesWithTag("task.delete.$id").fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithTag("task.delete.$id").performClick()
+        WebControls.tap("task.toggle.$id")
+        WebControls.tab("plans.taskFilter",1)
+        WebControls.check("//*[@id='task.open.$id' and not(.//s)]")
+        WebControls.deleteTask(id)
         waitFor { space.repo.state.value.snapshot.entities[id]?.deletedAt != null }
-        compose.onNodeWithTag("tasks.empty").assertIsDisplayed()
+        WebControls.check("//div[@role='status']")
     }
 
     @Test
     fun actualFinanceCRUDCurrencyBillsAndReviewUseOneLedger() {
+        WebControls.expect("home.pending")
         capture("home-populated")
         navigate("finances")
+        WebControls.expect("finance.new")
         capture("reserves-empty")
-        compose.onNodeWithTag("finance.new").performClick()
-        compose.onNodeWithTag("amount.original").performTextInput("100.01")
-        compose.onNodeWithTag("sheet.save").performClick()
+        compose.openSheet("finance.new", "finance.editor")
+        WebControls.input("finance.amount.original","100.01")
+        WebControls.tap("finance.save")
         waitFor { space.repo.state.value.snapshot.of("reserveEntry").size == 1 }
+        WebControls.check("//*[starts-with(@id,'finance.record.')]")
         capture("reserves-populated")
-        compose.onNodeWithTag("finance.tab.1").performClick()
-        compose.onNodeWithTag("finance.new").performClick()
-        compose.onNodeWithTag("finance.title").performTextInput("Synthetic UI AA")
-        compose.onNodeWithTag("amount.original").performTextInput("9.99")
-        compose.onNodeWithTag("payment.kind").performScrollTo().performClick()
-        compose.onNodeWithText(text(R.string.payment_aa)).performClick()
+        WebControls.tab("finance.tabs",2)
+        compose.openSheet("finance.new", "finance.editor")
+        WebControls.input("finance.expense.title","Synthetic UI AA")
+        WebControls.input("finance.amount.original","9.99")
+        WebControls.click("//*[contains(@class,'select-payment')]//*[@role='combobox']")
+        WebControls.click("//*[@role='option' and contains(.,'${text(R.string.payment_aa)}')]")
+        WebControls.check("//*[@id='finance.save' and not(//*[@role='option'])]")
         capture("expense-aa-editor")
-        compose.onNodeWithTag("sheet.save").performClick()
+        WebControls.tap("finance.save")
         waitFor { space.repo.state.value.snapshot.of("expense").size == 1 }
         assertEquals(
             999,
             FinanceProjection.statistics(space.repo.state.value.snapshot).personal.values.sum(),
         )
-        compose.onNodeWithTag("finance.new").performClick()
-        compose.onNodeWithTag("currency.open").performClick()
+        compose.openSheet("finance.new", "finance.editor")
+        WebControls.tap("finance.currency.open")
+        WebControls.expect("finance.currency.search")
         capture("currency-wheel")
-        compose.onNodeWithTag("currency.search").performTextInput("JPY")
-        compose.onNodeWithTag("currency.JPY").performClick()
-        compose
-            .onNodeWithTag("amount.original")
-            .assert(
-                SemanticsMatcher.expectValue(
-                    androidx.compose.ui.semantics.SemanticsProperties.EditableText,
-                    androidx.compose.ui.text.AnnotatedString(""),
-                )
-            )
-        compose.onNodeWithTag("finance.title").performTextInput("Synthetic JPY expense")
-        compose.onNodeWithTag("amount.original").performTextInput("1000")
-        compose.onNodeWithTag("amount.cny").performTextInput("48.26")
-        compose.onNodeWithTag("sheet.save").performClick()
+        WebControls.input("finance.currency.search","JPY")
+        WebControls.tap("finance.currency.JPY")
+        WebControls.check("//*[@id='finance.amount.original' and @value='' and not(//*[@role='dialog'])]")
+        WebControls.input("finance.expense.title","Synthetic JPY expense")
+        WebControls.input("finance.amount.original","1000")
+        WebControls.input("finance.amount.cny","48.26")
+        WebControls.tap("finance.save")
         waitFor { space.repo.state.value.snapshot.of("expense").size == 2 }
-        compose.onNodeWithTag("finance.tab.2").performClick()
-        compose.onNodeWithTag("finance.new").performClick()
-        compose.onNodeWithTag("finance.title").performTextInput("Synthetic UI bill")
-        compose.onNodeWithTag("amount.original").performTextInput("68")
-        compose.onNodeWithTag("day.wheel").performScrollTo()
-        compose.onNodeWithTag("day.wheel").performScrollToNode(hasText("31"))
-        compose.onNodeWithText("31").performClick()
+        WebControls.tab("finance.tabs",3)
+        compose.openSheet("finance.new", "finance.editor")
+        WebControls.input("finance.bill.title","Synthetic UI bill")
+        WebControls.input("finance.amount.original","68")
+        WebControls.click("//*[contains(@class,'select-day')]//*[@role='combobox']")
+        WebControls.click("//*[@role='option' and normalize-space(.)='31']")
+        WebControls.check("//*[@id='finance.save' and not(//*[@role='option'])]")
         capture("bill-editor")
-        compose.onNodeWithTag("sheet.save").performClick()
+        WebControls.tap("finance.save")
         waitFor { space.repo.state.value.snapshot.of("recurringBill").size == 1 }
+        WebControls.check("//*[starts-with(@id,'finance.record.')]")
         capture("bills-populated")
         runBlocking {
             space.now = Instant.parse("2026-10-31T04:00:00Z")
@@ -357,9 +342,9 @@ class BusinessUiTest {
         val billExpense =
             space.repo.state.value.snapshot.of("expense").single { it.fields.id("billId") != null }
         val before = FinanceProjection.statistics(space.repo.state.value.snapshot).bookBalance
-        compose.onNodeWithTag("finance.tab.1").performClick()
-        compose.onNodeWithTag("finance.record.${billExpense.id}").performScrollTo().performClick()
-        compose.onNodeWithTag("expense.confirm").performScrollTo().performClick()
+        WebControls.tab("finance.tabs",2)
+        compose.openSheet("finance.record.${billExpense.id}", "finance.editor")
+        WebControls.tap("expense.confirm")
         waitFor {
             space.repo.state.value.snapshot.entities[billExpense.id]?.fields?.text("status") ==
                 "reconciled"
@@ -368,22 +353,22 @@ class BusinessUiTest {
             before,
             FinanceProjection.statistics(space.repo.state.value.snapshot).bookBalance,
         )
-        compose
-            .onNodeWithTag("finance.settings")
-            .performScrollTo()
-            .assertIsDisplayed()
-            .performClick()
+        WebControls.tap("app.actions")
+        compose.openSheet("finance.settings", "finance.editor")
+        WebControls.expect("finance.card.new")
         capture("cycle-settings")
-        compose.onNodeWithTag("sheet.close").performClick()
+        WebControls.tap("sheet.cancel")
         navigate("plans")
-        compose.onNodeWithTag("tasks.upcoming").assertDoesNotExist()
-        compose.onNodeWithTag("tasks.pending").assertIsSelected()
-        compose.onNodeWithTag("task.new").assertExists()
-        compose.onNodeWithTag("tasks.completed").performClick()
-        compose.onNodeWithTag("task.new").assertDoesNotExist()
+        WebControls.check("//*[@id='plans.taskFilter' and count(.//*[@role='radio'])=2 and (.//*[@role='radio'])[1]/@aria-checked='true']")
+        WebControls.expect("task.new")
+        WebControls.tab("plans.taskFilter",2)
+        WebControls.check("//*[@id='plans.taskFilter' and (.//*[@role='radio'])[2]/@aria-checked='true' and not(//*[@id='task.new'])]")
+        if (instrumentation.targetContext.resources.configuration.screenWidthDp <= 480) WebControls.tap("app.actions")
         navigate("settings")
+        WebControls.expect("profile.open")
         capture("settings")
         navigate("connection")
+        WebControls.expect("connection.state")
         capture("connection")
     }
 
@@ -391,25 +376,27 @@ class BusinessUiTest {
     fun wishesBeneficiaryConfirmsAndHistoryDoesNotRequireFinancialApproval() {
         val grant = runBlocking { space.grantToMe() }
         navigate("wishes")
+        WebControls.expect("wish.grant.open.$grant")
         capture("wishes-populated")
-        compose.onNodeWithTag("grant.$grant").performClick()
-        compose.onNodeWithTag("wish.new").performClick()
-        compose.onNodeWithTag("wish.title").performTextInput("Synthetic UI wish")
-        compose.onNodeWithTag("sheet.save").performClick()
+        compose.openSheet("wish.grant.open.$grant", "wish.detail")
+        compose.openSheet("wish.new", "wish.wish")
+        WebControls.input("wish.title","Synthetic UI wish")
+        WebControls.tap("wish.save")
         waitFor { space.repo.state.value.snapshot.wishes.size == 1 }
         val wish = space.repo.state.value.snapshot.wishes.values.single()
         space.writeRemote { listOf(wishAction(wish.id, "requestFulfillment")) }
         waitFor { space.repo.state.value.snapshot.wishes[wish.id]?.status == "completionRequested" }
-        compose.onNodeWithTag("grant.$grant").performClick()
+        WebControls.expect("wish.confirm.${wish.id}")
         capture("wish-fulfillment")
-        compose.onNodeWithTag("wish.confirm.${wish.id}").performScrollTo().performClick()
+        WebControls.tap("wish.confirm.${wish.id}")
         waitFor { space.repo.state.value.snapshot.wishes[wish.id]?.status == "fulfilled" }
         assertEquals(2, space.repo.state.value.snapshot.remaining(grant))
-        compose.onNodeWithTag("sheet.close").performClick()
-        compose.onNodeWithTag("app.actions").performClick()
-        compose.onNodeWithTag("menu.changes").performClick()
+        WebControls.tap("wish.grant.detail.close")
+        WebControls.tap("app.actions")
+        compose.openSheet("menu.changes", "changes.sheet")
+        WebControls.expect("changes.close")
         capture("change-review")
-        compose.onNodeWithTag("changes.close").performClick()
+        WebControls.tap("changes.close")
     }
 
     @Test
@@ -417,16 +404,18 @@ class BusinessUiTest {
         space.repo.noteInteraction()
         val id = runBlocking { space.receivedGift() }
         compose.onNodeWithTag("gift.reveal").assertDoesNotExist()
+        WebControls.expect("gift.unread")
         capture("home-unread-gift")
-        compose.onNodeWithTag("app.actions").performClick()
-        compose.onNodeWithTag("menu.gifts").performClick()
-        compose.onNodeWithTag("gift.history.open.$id").performScrollTo().performClick()
+        WebControls.tap("app.actions")
+        compose.openSheet("menu.gifts", "gift.history")
+        compose.openSheet("gift.history.open.$id", "gift.reveal")
         compose.onNodeWithTag("gift.privateText").assertDoesNotExist()
         compose.onNodeWithText("Synthetic private gift sentinel").assertDoesNotExist()
+        WebControls.check("//*[@id='gift.open' and .//*[@role='slider'] and not(//*[contains(text(),'Synthetic private gift sentinel')])]")
         capture("gift-sealed")
-        compose.onNodeWithTag("gift.open").performClick()
+        WebControls.slideToOpen()
         waitFor { space.repo.state.value.presentations[id]?.openedAt != null }
-        compose.onNodeWithTag("gift.privateText").performScrollTo().assertIsDisplayed()
+        WebControls.expect("gift.privateText")
         capture("gift-opened")
         compose.onNodeWithTag("audio.play").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText(text(R.string.action_play)).assertIsDisplayed()
@@ -461,7 +450,7 @@ class BusinessUiTest {
             .onNodeWithText(text(R.string.gift_title_unknown_text))
             .performScrollTo()
             .assertIsDisplayed()
-        compose.onNodeWithTag("gift.received").performClick()
+        WebControls.tap("gift.received")
         compose.onNodeWithTag("gift.reveal").assertDoesNotExist()
         runBlocking { space.repo.presentedGift(id, true) }
         val state = space.repo.state.value.presentations[id]!!

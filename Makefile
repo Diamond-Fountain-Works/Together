@@ -1,13 +1,19 @@
 .PHONY: qa copy-qa build test package install server-test ui-test visual-qa visual-review protocol-test security-qa
-qa:
+qa: web-check
 	./scripts/qa.sh
+
+.PHONY: web-check web-bundle
+web-check:
+	cd apps/web && npm ci --no-audit --no-fund && npm run check
+web-bundle:
+	cd apps/web && npm ci --no-audit --no-fund && npm run bundle:apple
 copy-qa:
 	python3 scripts/audit_ui_copy.py --json qa/results/copy.json
-build:
+build: web-bundle
 	python3 scripts/run_project.py build
 test:
 	python3 scripts/run_project.py test
-package:
+package: web-bundle
 	python3 scripts/run_project.py package
 install:
 	python3 scripts/install_local.py
@@ -34,7 +40,7 @@ p2p-test:
 	swift test --package-path packages/together-p2p-swift
 	python3 -m unittest scripts/test_p2p_cli_roots.py -v
 
-android-qa:
+android-qa: web-check
 	cd apps/android && ./gradlew :core:protocol:test :core:domain:test :app:assembleDebug :app:lintDebug --console=plain
 	python3 scripts/test_android_copy.py
 	python3 scripts/test_android_physical_qa.py

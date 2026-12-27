@@ -16,6 +16,10 @@ import TogetherCore
         let output = root.appendingPathComponent("user-export")
         try b.setProfile(name: "测试成员 B", label: .girlfriend)
         try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+        // Only an existing protocol 3 pair can be migrated. A new pair enters
+        // protocol 4 directly and a second migration is correctly rejected.
+        try a.authorize(PairedPeer(descriptor: b.identity.descriptor, host: "127.0.0.1", port: 0))
+        try b.authorize(PairedPeer(descriptor: a.identity.descriptor, host: "127.0.0.1", port: 0))
         let pa = PairingService(engine: a, serviceURL: url), pb = PairingService(engine: b, serviceURL: url)
         await pa.createInvitation()
         guard let code = pa.invitationCode else { throw TogetherError.invalid("Synthetic invitation failed: \(pa.errorMessage ?? "unknown")") }

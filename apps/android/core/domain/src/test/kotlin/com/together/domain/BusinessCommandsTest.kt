@@ -59,6 +59,24 @@ class BusinessCommandsTest {
     }
 
     @Test
+    fun explicitBillMonthAndTimeRetainShortMonthSemantics() {
+        val start = FinanceMonth(2030, 2)
+        command {
+            listOf(bill("Subscription", Amount.create("12.50"), Payment("reserves", emptyList()), 31,
+                "Asia/Shanghai", "", start, 805))
+        }
+        val ledger = snapshot()
+        val entry = ledger.of("recurringBill").single()
+        assertEquals(start, FinanceMonth.from(entry.fields.data("startMonth")))
+        assertEquals(805L, entry.fields.number("minute"))
+        assertEquals("2030-02-28", FinanceProjection.occurrence(entry, start, ledger).day.iso)
+        assertThrows(ProtocolException::class.java) {
+            command { listOf(bill("Invalid", Amount.create("1"), Payment("reserves", emptyList()), 1,
+                "Asia/Shanghai", "", start, 1440)) }
+        }
+    }
+
+    @Test
     fun unifiedPendingContainsOverdueFutureUndatedAndScheduledWithoutCompletedOrDeleted() {
         command { task(null, "Overdue", "", null, at.minusSeconds(86400).toEpochMilli(), null) }
         command { task(null, "Future", "", null, at.plusSeconds(86400).toEpochMilli(), null) }
@@ -73,6 +91,13 @@ class BusinessCommandsTest {
         val pending = BusinessQueries.tasks(snapshot(), "pending", at)
         assertEquals(listOf("Overdue", "Future", "Flexible", "Undated"), pending.map { it.fields.text("title") })
         assertEquals(2, BusinessQueries.tasks(snapshot(), "completed", at).size)
+        val home = BusinessQueries.homeSummary(snapshot(), at)
+        assertEquals(pending.size, home.pending)
+        assertEquals(BusinessQueries.tasks(snapshot(), "upcoming", at).size, home.upcoming)
+        for (seconds in listOf(60L, 15L, 15L, 4L, 250L))
+            command { task(null, "Later", "", null, at.plusSeconds(seconds).toEpochMilli(), null) }
+        val full = snapshot()
+        assertEquals(BusinessQueries.tasks(full, "upcoming", at).take(3), BusinessQueries.homeSummary(full, at).nearest)
     }
 
     @Test
@@ -151,6 +176,7 @@ class BusinessCommandsTest {
         command { listOf(wishAction(wish.id, "requestFulfillment")) }
         command(b) { listOf(wishAction(wish.id, "confirmFulfillment")) }
         assertEquals(4, snapshot().grantTotals.keys.sumOf { snapshot().remaining(it) })
+        assertEquals(4L, BusinessQueries.homeSummary(snapshot(), at).remaining)
         command { listOf(adjustment(grant.id, 1, "Synthetic audit correction")) }
         assertEquals(1, snapshot().of("grantAdjustment").size)
         val shuffled = Projector.replay((facts + facts).shuffled(), c)

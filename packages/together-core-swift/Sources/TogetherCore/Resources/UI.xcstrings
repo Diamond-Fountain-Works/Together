@@ -2,6 +2,125 @@
   "sourceLanguage": "zh-Hans",
   "version": "1.0",
   "strings": {
+    "workspace.invalidPage": {
+      "comment": "Error; apps/web/src/bridge.ts",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "页面加载失败，请重新打开。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unable to load this page. Reopen it to try again."
+          }
+        }
+      }
+    },
+    "workspace.more": {
+      "comment": "Action; apps/web/src/useVisibleRows.tsx",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示更多"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show more"
+          }
+        }
+      }
+    },
+    "sync.review.newer": {
+      "comment": "Action; apps/apple/macOS/Sources/TogetherApp/Views/SharedChangeHistoryView.swift",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看更新"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Newer"
+          }
+        }
+      }
+    },
+    "sync.review.older": {
+      "comment": "Action; apps/apple/macOS/Sources/TogetherApp/Views/SharedChangeHistoryView.swift",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看更早"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Older"
+          }
+        }
+      }
+    },
+    "finance.empty.currency": {
+      "comment": "Empty State; apps/web/src/FinanceEditor.tsx",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有匹配的币种"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No matching currencies"
+          }
+        }
+      }
+    },
+    "finance.deposit.edit": {
+      "comment": "Action; apps/web/src/FinanceEditor.tsx",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "编辑存款"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit deposit"
+          }
+        }
+      }
+    },
+    "setup.slide.open": {
+      "comment": "Action; apps/web/src/main.tsx",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "滑动打开"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slide to open"
+          }
+        }
+      }
+    },
     "copy.guidance.6b5df256e07f": {
       "comment": "Guidance; 0.0.1/Sources/TogetherApp/ViewModels/ApplicationModel.swift",
       "localizations": {

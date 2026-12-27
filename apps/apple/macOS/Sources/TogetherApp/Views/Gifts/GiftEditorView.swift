@@ -10,10 +10,8 @@ struct GiftEditorView: View {
     @ObservedObject var model: ApplicationModel
     var replyTo: UUID?
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            HStack { Text(Copy.text("copy.emotional.acd76b74d637")).font(.title2.weight(.semibold)); Spacer(); Button(Copy.text("copy.action.3fd47edce45b")) { model.dismissSheet() }.keyboardShortcut(.cancelAction).accessibilityIdentifier("gift.editor.close") }
-            ScrollView { GiftComposerView(model: model, replyTo: replyTo) { model.dismissSheet() } }.frame(maxHeight: 520)
-        }.togetherPadding(28).togetherSheetSize(width: 570)
+        GiftComposerView(model: model, replyTo: replyTo) { model.dismissSheet() }
+            .togetherSheetSize(width: 570, height: 560)
     }
 }
 struct GiftComposerView: View {
@@ -28,37 +26,84 @@ struct GiftComposerView: View {
     @State private var saveError: String?
     private var used: Bool { model.engine.hasSentGift(on: model.currentDate) }
     private var partnerRole: RelationshipLabel { model.engine.partnerProfile?.role ?? .unknown }
+    @State private var session = UUID().uuidString
+    @State private var loaded = false
+    private var invalid: Bool { draft.text.count > LoveGiftDraft.maximumCharacters || draft.text.utf8.count > 16_000 }
+
+    private struct Page: Encodable {
+        let kind = "giftEditor", title = Copy.text("copy.emotional.acd76b74d637")
+        let hint = Copy.text("copy.status.2c30c0227788")
+        let photo = Copy.text("copy.action.5edc672292ef"), audio = Copy.text("copy.action.4b5e4c962305")
+        let record = Copy.text("copy.action.e37fc2d39902"), stop = Copy.text("copy.action.dcf59b082865")
+        let pause = Copy.text("copy.action.8d12fc0d4eb2"), resume = Copy.text("copy.action.7c9691192f1b")
+        let discard = Copy.text("copy.action.2cd0f3be8738")
+        let token, text, prompt, counter, guidance, close, save: String
+        let status, error: String?
+        let busy, recording, paused, hasMedia, canSend, invalid: Bool
+    }
+
+    private var page: Page {
+        let paired = model.engine.context.peer != nil
+        return Page(token: session, text: draft.text, prompt: LoveCopy.prompt(partner: partnerRole),
+            counter: Copy.format("copy.status.2afb58834f9b", String(draft.text.count)),
+            guidance: Copy.format("copy.guidance.c17ea66392d2", model.engine.sharedSpace.timeZoneIdentifier),
+            close: Copy.text(setup ? "copy.action.1e157fdf0388" : "copy.action.3fd47edce45b"),
+            save: Copy.text(paired ? "copy.emotional.1a1a433b6d1e" : "copy.action.14e50ef4f212"),
+            status: !paired ? Copy.text("copy.emotional.3ceeec638ae6") : used ? Copy.text("copy.emotional.a75b098be556") : nil,
+            error: invalid ? Copy.text("copy.error.0017db608c93") : recorder.error ?? saveError,
+            busy: busy || recorder.starting, recording: recorder.recording, paused: recorder.paused,
+            hasMedia: draft.audioAssetId != nil || draft.photoAssetId != nil, canSend: !sent && (!paired || !used), invalid: invalid)
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text(LoveCopy.prompt(partner: partnerRole)).font(.headline)
-            if used { Text(Copy.text("copy.emotional.a75b098be556")).foregroundColor(TogetherTheme.rose) }
-            ZStack(alignment: .topLeading) {
-                if draft.text.isEmpty { Text(Copy.text("copy.status.2c30c0227788")).foregroundColor(Color.secondary.opacity(0.65)).padding(.horizontal, 8).padding(.vertical, 10).allowsHitTesting(false) }
-                TextEditor(text: $draft.text).accessibilityIdentifier("gift.textInput").font(.body).togetherHideScrollBackground().padding(3).frame(minHeight: 100, maxHeight: 150)
-                    .onChange(of: draft.text) { text in if text.count > LoveGiftDraft.maximumCharacters { draft.text = String(text.prefix(LoveGiftDraft.maximumCharacters)) } }
-            }.togetherMaterialBackground(in: RoundedRectangle(cornerRadius: 12))
-            TogetherAdaptiveStack(spacing: 12, desktop: .init()) {
-                Menu {
-                    Button(Copy.text("copy.action.e37fc2d39902")) { Task { await recorder.start() } }.disabled(recorder.recording || recorder.starting || busy)
-                    Button(Copy.text("copy.action.4b5e4c962305")) { importAttachment(.audio) }
-                } label: { Label(Copy.text("copy.status.43974b287b93"), systemImage: TogetherSymbols.name("mic")) }
-                TogetherIconButton(Copy.text("copy.action.5edc672292ef"), systemImage: TogetherSymbols.name("photo")) { importAttachment(.photo) }
-                #if os(macOS)
-                Spacer()
-                #endif
-                Text(Copy.format("copy.status.2afb58834f9b", String(describing: draft.text.count))).font(.caption.monospacedDigit()).foregroundColor(Color.secondary.opacity(0.65))
-            }.disabled(busy)
-            if recorder.recording {
-                TogetherAdaptiveStack(spacing: 12, desktop: .init()) {
-                    Label(recorder.paused ? Copy.text("copy.status.598133b569df") : Copy.text("copy.status.5254d30be60f"), systemImage: TogetherSymbols.name("mic.fill")).foregroundColor(TogetherTheme.rose)
-                    #if os(macOS)
-                    Spacer()
-                    #endif
-                    Button(recorder.paused ? Copy.text("copy.action.7c9691192f1b") : Copy.text("copy.action.8d12fc0d4eb2")) { recorder.togglePause() }.togetherTouchTarget()
-                    Button(Copy.text("copy.action.dcf59b082865")) { if let url = recorder.stop() { attach(url, type: .audio, temporary: true) } }
-                    Button(Copy.text("copy.action.2cd0f3be8738")) { recorder.discard() }
+        VStack(spacing: 0) {
+            if loaded {
+                TogetherWebView(page: page, perform: handle)
+                if page.hasMedia {
+                    ScrollView { previews.padding(.horizontal, 20) }.frame(maxHeight: 150)
                 }
-            }
+            } else { ProgressView() }
+        }
+        .onAppear {
+            guard !loaded else { return }
+            draft = (try? model.engine.draft()) ?? LoveGiftDraft()
+            if let replyTo { draft.replyToGiftId = replyTo }
+            loaded = true
+        }
+        .onChange(of: draft) { value in
+            guard !sent, !invalid else { return }
+            do { try model.engine.saveDraft(value); saveError = nil } catch { saveError = Copy.userError(error) }
+        }
+        .onDisappear { recorder.discard() }
+    }
+
+    private func handle(_ command: TogetherWebView.Command) {
+        guard !sent, command["token"] == session, let action = command["action"] else { return }
+        if action == "text" { draft.text = command["value"] ?? ""; return }
+        guard !busy, !recorder.starting else { return }
+        if action == "close" {
+            if recorder.recording {
+                if let url = recorder.stop() { attach(url, type: .audio, temporary: true, closeAfterSave: true) }
+            } else { saveAndFinish() }
+            return
+        }
+        switch action {
+        case "photo" where !recorder.recording: importAttachment(.photo)
+        case "audio" where !recorder.recording: importAttachment(.audio)
+        case "record" where !recorder.recording: Task { await recorder.start() }
+        case "pause" where recorder.recording: recorder.togglePause()
+        case "stop" where recorder.recording:
+            if let url = recorder.stop() { attach(url, type: .audio, temporary: true) }
+        case "discard": recorder.discard()
+        case "send" where !recorder.recording && page.canSend:
+            guard command["value"] == draft.text, draft.hasContent, !invalid else { return }
+            send()
+        default: break
+        }
+    }
+
+    private var previews: some View {
+        VStack {
             if let id = draft.audioAssetId, let asset = model.engine.mediaAsset(id) {
                 HStack { Text(asset.originalFilename).font(.caption).lineLimit(1); Spacer(); TogetherIconButton(Copy.text("copy.action.b7e6276e7f9a"), systemImage: TogetherSymbols.name("xmark.circle")) { removeAttachment(.audio) }.labelStyle(.iconOnly) }
                 AudioPlayerView(url: model.engine.mediaStore.originalURL(asset))
@@ -69,23 +114,7 @@ struct GiftComposerView: View {
                     TogetherIconButton(Copy.text("copy.action.be99f82cf39f"), systemImage: TogetherSymbols.name("xmark.circle")) { removeAttachment(.photo) }.labelStyle(.iconOnly)
                 }
             }
-            if busy { ProgressView(Copy.text("status.media.savingOriginal")).controlSize(.small) }
-            if model.engine.context.peer == nil { Text(Copy.text("copy.emotional.3ceeec638ae6")).font(.callout).foregroundColor(.secondary) }
-            if let error = recorder.error ?? saveError { Text(error).font(.callout).foregroundColor(.orange).togetherTextSelection() }
-            TogetherAdaptiveStack(spacing: 12, desktop: .init()) {
-                Button(setup ? Copy.text("copy.action.1e157fdf0388") : Copy.text("copy.action.5329e3f0ee46")) { saveAndFinish() }.disabled(busy || recorder.recording)
-                #if os(macOS)
-                Spacer()
-                #endif
-                Button(model.engine.context.peer == nil ? Copy.text("copy.action.14e50ef4f212") : Copy.text("copy.emotional.1a1a433b6d1e")) { send() }
-                    .togetherProminentButton().keyboardShortcut(.defaultAction)
-                    .disabled(busy || recorder.recording || recorder.starting || sent || !draft.hasContent || (used && model.engine.context.peer != nil)).accessibilityIdentifier("gift.send")
-            }
-            Text(Copy.format("copy.guidance.c17ea66392d2", String(describing: model.engine.sharedSpace.timeZoneIdentifier))).font(.caption).foregroundColor(.secondary)
         }
-        .onAppear { draft = (try? model.engine.draft()) ?? LoveGiftDraft(); if let replyTo { draft.replyToGiftId = replyTo } }
-        .onChange(of: draft) { value in do { try model.engine.saveDraft(value) } catch { saveError = Copy.userError(error) } }
-        .onDisappear { recorder.discard() }
     }
     private func importAttachment(_ type: MediaType) {
         Task { @MainActor in
@@ -93,7 +122,7 @@ struct GiftComposerView: View {
             attach(url, type: type)
         }
     }
-    private func attach(_ url: URL, type: MediaType, temporary: Bool = false) {
+    private func attach(_ url: URL, type: MediaType, temporary: Bool = false, closeAfterSave: Bool = false) {
         busy = true
         Task { @MainActor in
             let access = url.startAccessingSecurityScopedResource()
@@ -102,6 +131,7 @@ struct GiftComposerView: View {
                 let asset = try await model.engine.importMedia(from: url, type: type)
                 if type == .audio { draft.audioAssetId = asset.id } else { draft.photoAssetId = asset.id }
                 try model.engine.saveDraft(draft)
+                if closeAfterSave { onFinish() }
             } catch { saveError = Copy.userError(error) }
         }
     }

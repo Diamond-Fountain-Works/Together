@@ -107,6 +107,7 @@ def stage_resources(built, resources, work):
         require(set(values) == set(expected), 'Incomplete embedded UI language: ' + language)
     require((core / 'FinanceCurrencies.json').is_file(), 'Currency reference missing')
     assets = APP / 'Sources/TogetherApp/Resources'
+    shutil.copy2(assets.parent / 'Web/TogetherWelcome.html', resources / 'TogetherWelcome.html')
     compile_strings(assets / 'InfoPlist.xcstrings', resources)
     for name in ['ReleaseNotes.json', 'Iroh-LICENSE-MIT.txt', 'Iroh-LICENSE-APACHE.txt']:
         shutil.copy2(assets / name, resources / name)

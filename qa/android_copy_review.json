@@ -34,13 +34,6 @@
     "reason": "Functional copy for implemented native task, identity, enrollment and connection actions; long trust/recovery guidance retained for safe operation. No emotional filler or invented user content.",
     "sha256": "df3d58c7d84b85f2037cdd20ffca0f386668645ea53008c11b0c8887182b0356"
   },
-  "values-zh-rCN/action_new_task": {
-    "category": "Action",
-    "context": "Android Phase A / action_new_task",
-    "state": "reviewed",
-    "reason": "Functional copy for implemented native task, identity, enrollment and connection actions; long trust/recovery guidance retained for safe operation. No emotional filler or invented user content.",
-    "sha256": "6bee2372805a2fd73ff12149f28844dea40e194a0a074087c421d67c53ae3515"
-  },
   "values-zh-rCN/action_save": {
     "category": "Action",
     "context": "Android Phase A / action_save",
@@ -117,20 +110,6 @@
     "state": "reviewed",
     "reason": "Functional copy for implemented native task, identity, enrollment and connection actions; long trust/recovery guidance retained for safe operation. No emotional filler or invented user content.",
     "sha256": "65d8f92232ae77b0ab6c7cb5910aa4dbb215875c9faafe6d078734c58dda2e03"
-  },
-  "values-zh-rCN/action_complete": {
-    "category": "Action",
-    "context": "Android Phase A / action_complete",
-    "state": "reviewed",
-    "reason": "Functional copy for implemented native task, identity, enrollment and connection actions; long trust/recovery guidance retained for safe operation. No emotional filler or invented user content.",
-    "sha256": "56be09301c39591338998a4dc83217667744a8fc6f12521d557eb90128ca378a"
-  },
-  "values-zh-rCN/action_reopen": {
-    "category": "Action",
-    "context": "Android Phase A / action_reopen",
-    "state": "reviewed",
-    "reason": "Functional copy for implemented native task, identity, enrollment and connection actions; long trust/recovery guidance retained for safe operation. No emotional filler or invented user content.",
-    "sha256": "73edc944dfc0fa30c80c7050ebac50aaf3d364ce3bbcd9d386bfc6f0e6555c78"
   },
   "values-zh-rCN/status_local": {
     "category": "Status",
@@ -377,13 +356,6 @@
     "reason": "Localization 0.2.3 editorial review: concise actionable state or recovery guidance; remove redundant defensive prose while retaining consent and privacy information.",
     "sha256": "a7b749f7e83af7062cfce816559d48d563469b79b0ed7ff91d43f5718020b50d"
   },
-  "values-zh-rCN/label_pending_tasks": {
-    "category": "Guidance",
-    "context": "Android Phase A / label_pending_tasks",
-    "state": "reviewed",
-    "reason": "Functional copy for implemented native task, identity, enrollment and connection actions; long trust/recovery guidance retained for safe operation. No emotional filler or invented user content.",
-    "sha256": "884dcdc845bc6297c55c10eaa04abb8603531a5fad7ca3d0eceec7482d254769"
-  },
   "values-zh-rCN/label_you": {
     "category": "Guidance",
     "context": "Android Phase A / label_you",
@@ -468,20 +440,6 @@
     "reason": "Functional copy for implemented native task, identity, enrollment and connection actions; long trust/recovery guidance retained for safe operation. No emotional filler or invented user content.",
     "sha256": "8028201c37f466c72ecb2883fd4e0a3f92f1f94cddd5c69514515404f7cdd515"
   },
-  "values-zh-rCN/label_before": {
-    "category": "Guidance",
-    "context": "Android Phase A / label_before",
-    "state": "reviewed",
-    "reason": "Functional copy for implemented native task, identity, enrollment and connection actions; long trust/recovery guidance retained for safe operation. No emotional filler or invented user content.",
-    "sha256": "1dedf4a92ad50a01bbb233c27f44913be3c84dc7073f70f207aace15b32f2286"
-  },
-  "values-zh-rCN/label_after": {
-    "category": "Guidance",
-    "context": "Android Phase A / label_after",
-    "state": "reviewed",
-    "reason": "Functional copy for implemented native task, identity, enrollment and connection actions; long trust/recovery guidance retained for safe operation. No emotional filler or invented user content.",
-    "sha256": "8d6d51f14a6e67ae8536e1f206b257fa298293e79ec36f54b8eaa37fee3e3ea4"
-  },
   "values-zh-rCN/status_superseded": {
     "category": "Status",
     "context": "Android Phase A / status_superseded",
@@ -537,13 +495,6 @@
     "state": "reviewed",
     "reason": "Functional copy for implemented native task, identity, enrollment and connection actions; long trust/recovery guidance retained for safe operation. No emotional filler or invented user content.",
     "sha256": "74a883a037bc227f91891ab654a753d3a99f31ab06ae5b5d2b6e594a692b41f8"
-  },
-  "values/action_new_task": {
-    "category": "Action",
-    "context": "Android Phase A / action_new_task",
-    "state": "reviewed",
-    "reason": "Functional copy for implemented native task, identity, enrollment and connection actions; long trust/recovery guidance retained for safe operation. No emotional filler or invented user content.",
-    "sha256": "3e992276b2298a1fb8035727de54620ff01bbcfc451133124145633b2c8f8475"
   },
   "values/action_save": {
     "category": "Action",
@@ -621,20 +572,6 @@
     "state": "reviewed",
     "reason": "Functional copy for implemented native task, identity, enrollment and connection actions; long trust/recovery guidance retained for safe operation. No emotional filler or invented user content.",
     "sha256": "155106be1173d7573d45e29f95a38e17bc3ce399535654f159ef4dd5a99e33ba"
-  },
-  "values/action_complete": {
-    "category": "Action",
-    "context": "Android Phase A / action_complete",
-    "state": "reviewed",
-    "reason": "Functional copy for implemented native task, identity, enrollment and connection actions; long trust/recovery guidance retained for safe operation. No emotional filler or invented user content.",
-    "sha256": "f9126d256e3defda1eb577dfb67a0831d9bd27682a191b3aa74de06fccb54bbf"
-  },
-  "values/action_reopen": {
-    "category": "Action",
-    "context": "Android Phase A / action_reopen",
-    "state": "reviewed",
-    "reason": "Functional copy for implemented native task, identity, enrollment and connection actions; long trust/recovery guidance retained for safe operation. No emotional filler or invented user content.",
-    "sha256": "91ada2114c37394df78b2f3e293acede642441b00fac4ec15e452830972b7fad"
   },
   "values/status_local": {
     "category": "Status",
@@ -881,13 +818,6 @@
     "reason": "Localization 0.2.3 editorial review: concise actionable state or recovery guidance; remove redundant defensive prose while retaining consent and privacy information.",
     "sha256": "2a1e921142655a719afd3da0ac38d99ddc385e34e5655197ee19424409918f53"
   },
-  "values/label_pending_tasks": {
-    "category": "Guidance",
-    "context": "Android Phase A / label_pending_tasks",
-    "state": "reviewed",
-    "reason": "Functional copy for implemented native task, identity, enrollment and connection actions; long trust/recovery guidance retained for safe operation. No emotional filler or invented user content.",
-    "sha256": "47b14c56bc3a92735bd2e2320c94ab54a3301da132ff812f3adbb85eb859488f"
-  },
   "values/label_you": {
     "category": "Guidance",
     "context": "Android Phase A / label_you",
@@ -971,20 +901,6 @@
     "state": "reviewed",
     "reason": "Functional copy for implemented native task, identity, enrollment and connection actions; long trust/recovery guidance retained for safe operation. No emotional filler or invented user content.",
     "sha256": "fad6057bb5403e59709e79e0679965bd362af5fc0841b06c08f48efa21fc588b"
-  },
-  "values/label_before": {
-    "category": "Guidance",
-    "context": "Android Phase A / label_before",
-    "state": "reviewed",
-    "reason": "Functional copy for implemented native task, identity, enrollment and connection actions; long trust/recovery guidance retained for safe operation. No emotional filler or invented user content.",
-    "sha256": "9bb725005055412c75a8e8d1fb5a0780595174ac8bbe5a24f768647bd4e4debe"
-  },
-  "values/label_after": {
-    "category": "Guidance",
-    "context": "Android Phase A / label_after",
-    "state": "reviewed",
-    "reason": "Functional copy for implemented native task, identity, enrollment and connection actions; long trust/recovery guidance retained for safe operation. No emotional filler or invented user content.",
-    "sha256": "7b68fe5510851da3d89100c569d3265e044d8656d95750c376b7a0972dea7330"
   },
   "values/status_superseded": {
     "category": "Status",
@@ -1231,13 +1147,6 @@
     "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
     "sha256": "33734a35d8a51c1c1f2a5a5aac3ce8ad38c20c019fd3bffb7d3904f0a6a29eff"
   },
-  "values/filter_upcoming": {
-    "category": "Status",
-    "context": "Android Phase B filter_upcoming",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "5f1a2542e4e4ca5ed784e15fb756dbfc32f4b68ae08bc1d44f957761566c8c41"
-  },
   "values/label_none": {
     "category": "Status",
     "context": "Android Phase B label_none",
@@ -1245,33 +1154,12 @@
     "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
     "sha256": "dc937b59892604f5a86ac96936cd7ff09e25f18ae6b758e8014a24c7fa039e91"
   },
-  "values/label_unassigned": {
-    "category": "Status",
-    "context": "Android Phase B label_unassigned",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "14d33bd014e6b4e7c3590a8a12e1ec4951d777593d6d6aef9ebe5faac9c8dac0"
-  },
   "values/label_assignee": {
     "category": "Guidance",
     "context": "Android Phase B label_assignee",
     "state": "reviewed",
     "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
     "sha256": "5e20d20e3978dcf8550bd758d863b782ac0d139d51be8034836ed21e35104567"
-  },
-  "values/label_due_date": {
-    "category": "Guidance",
-    "context": "Android Phase B label_due_date",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "e1cb6d30fa3f17ee1e50b2bcf1967374467748ba3b8acd64be2df8a70c2ddc46"
-  },
-  "values/label_time": {
-    "category": "Guidance",
-    "context": "Android Phase B label_time",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "ec98d77d631eef2adc0f78479a32f32d526f7c51b4912a480de2028fc3b2cb84"
   },
   "values/label_recurrence": {
     "category": "Guidance",
@@ -1336,13 +1224,6 @@
     "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
     "sha256": "bdbc243ff5167bda5c697ef0acfcd6167ac026bdcf597d4f1bf9826727443570"
   },
-  "values/action_set_next": {
-    "category": "Action",
-    "context": "Android Phase B action_set_next",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "b035124f912564a33a587a3c6380ac48d4d0ecb6337c59e499aa9fda94eb7e75"
-  },
   "values/action_complete_later": {
     "category": "Action",
     "context": "Android Phase B action_complete_later",
@@ -1350,75 +1231,12 @@
     "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
     "sha256": "896f56fc5904566f8a3c7cbd1f54f9f7a0acba2ddecf49e140bdae0adf48ea36"
   },
-  "values/action_clear": {
-    "category": "Action",
-    "context": "Android Phase B action_clear",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "83b12c2216efb4fdc924e1deb5182e905e4926ed0c1c324d467107f46d5a26a9"
-  },
   "values/label_month_day": {
     "category": "Guidance",
     "context": "Android Phase B label_month_day",
     "state": "reviewed",
     "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
     "sha256": "d15f47202352035b71e1bd723ccfafa012b7b3c86573f54468e0f63849739915"
-  },
-  "values/label_currency": {
-    "category": "Navigation",
-    "context": "Android Phase B label_currency",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "3ac1a9ec4fa7a9fa612a30803f3d88fa479a45431f644190ebcc18d3eaafdb3a"
-  },
-  "values/action_search": {
-    "category": "Action",
-    "context": "Android Phase B action_search",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "49c266baaaa70981ea188fa714d5c40cf13830d786a861c9943ae0d26a7f3fe9"
-  },
-  "values/label_original_amount": {
-    "category": "Guidance",
-    "context": "Android Phase B label_original_amount",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "473ee33f7eaab6438990f0992b64b888eb2028ed5eb457ad8ffc13b2cfb6503a"
-  },
-  "values/label_final_cny": {
-    "category": "Guidance",
-    "context": "Android Phase B label_final_cny",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "0ebc3c92ab01e95d46302854ec6876348cbd2c222ab4d2b350bd489aaea2b3bc"
-  },
-  "values/label_exchange_rate": {
-    "category": "Guidance",
-    "context": "Android Phase B label_exchange_rate",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "aec17444e8a979e33ab68302ea943ce1051c796871edb45c19dfd37d0a572be8"
-  },
-  "values/label_rate_source": {
-    "category": "Guidance",
-    "context": "Android Phase B label_rate_source",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "bb5ccc73da57f8b2ae21d045aff5516552a53e0f8598688c6b1e553ed4e645f2"
-  },
-  "values/label_rate_date": {
-    "category": "Guidance",
-    "context": "Android Phase B label_rate_date",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "c21131c509540ddfcd2ce443cb375d1039508ff4676bc5d93cadf50894d4af18"
-  },
-  "values/action_add_wishes": {
-    "category": "Action",
-    "context": "Android Phase B action_add_wishes",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "6e1cdcfafd4810831a2ff967802c8be3b2726a116831e0a65684fa4fdec37251"
   },
   "values/guidance_partner_needed": {
     "category": "Guidance",
@@ -1447,90 +1265,6 @@
     "state": "reviewed",
     "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
     "sha256": "024e63fa583303deef86542f74022718339ae29f2f3f164785cc0a756e6c590d"
-  },
-  "values/empty_grants": {
-    "category": "Empty State",
-    "context": "Android Phase B empty_grants",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "c7d72a7012cea89334f9d371526a56c211489b5aee3e776c5c0d523f7dc9e565"
-  },
-  "values/label_fulfiller": {
-    "category": "Guidance",
-    "context": "Android Phase B label_fulfiller",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "3eb99b2eb15d84d574aaa006f90b6bc65f35beb353b98c408b07c417ba6405a4"
-  },
-  "values/action_new_wish": {
-    "category": "Action",
-    "context": "Android Phase B action_new_wish",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "55f0136882bf790bd334bf2fab3194c1272e024a31e2a7f7b926d8ddb8943eac"
-  },
-  "values/action_adjust_quota": {
-    "category": "Action",
-    "context": "Android Phase B action_adjust_quota",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "2cdedaffdade00ec0931deb593e9935c9414fbab459f8de11adda894f3184c5c"
-  },
-  "values/label_adjustment": {
-    "category": "Guidance",
-    "context": "Android Phase B label_adjustment",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "c56e0782e9c675a9f284c7fa9645a456b82d74ac459be69c00d8c226ba5869b1"
-  },
-  "values/label_reason": {
-    "category": "Guidance",
-    "context": "Android Phase B label_reason",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "f81ab834de5f84918dc040b884267c2b61cb1a52d46442de10e97f35a94d0500"
-  },
-  "values/label_grant_history": {
-    "category": "Navigation",
-    "context": "Android Phase B label_grant_history",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "989690812766a5829a06d9940bd183859c2c09bfed96e45b063cafc22ea6d8bb"
-  },
-  "values/action_request_fulfillment": {
-    "category": "Action",
-    "context": "Android Phase B action_request_fulfillment",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "535aa27734286a1f56b052e31ec7db04b709937633b2beeb16518898a5d3621c"
-  },
-  "values/action_confirm_fulfillment": {
-    "category": "Action",
-    "context": "Android Phase B action_confirm_fulfillment",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "1ac053ba33aeb19b8afb21196f3cb53d4329404e153f941a1b1238bab66c2da7"
-  },
-  "values/action_reject_fulfillment": {
-    "category": "Action",
-    "context": "Android Phase B action_reject_fulfillment",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "d53436c2e2168268cecf4878448664484b27fc5c3aed4e43321d01baf54d8925"
-  },
-  "values/tab_reserves": {
-    "category": "Navigation",
-    "context": "Android Phase B tab_reserves",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "1a1000fecc4cbda77f2380a761b1135365653df59607714f7a052d6ed7af9aee"
-  },
-  "values/tab_expenses": {
-    "category": "Navigation",
-    "context": "Android Phase B tab_expenses",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "d311416fa3aadb4d8cbf54c9a8d48cef3a272ef469a075328909de18e34f6fb9"
   },
   "values/tab_bills": {
     "category": "Navigation",
@@ -1609,13 +1343,6 @@
     "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
     "sha256": "4574472bb47411d7f05aee9371dcc48823fd6faa3df685dc5f08a2ce75533d68"
   },
-  "values/label_shared_spending": {
-    "category": "Navigation",
-    "context": "Android Phase B label_shared_spending",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "1556eafb4b5b0a52d326013c7612cff3e38b9e5482a2f0900821ad3761c14ab3"
-  },
   "values/label_total_expenses": {
     "category": "Status",
     "context": "Android Phase B label_total_expenses",
@@ -1644,13 +1371,6 @@
     "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
     "sha256": "4ff212be460fa5c487490411c95a778052ccbe7343f07d85e6e0c794afcecf6f"
   },
-  "values/label_payment_tool": {
-    "category": "Guidance",
-    "context": "Android Phase B label_payment_tool",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "d700933cf5ebefc3fc39e0c8caabf1ef42233072e095350563545159b94d8647"
-  },
   "values/label_source": {
     "category": "Guidance",
     "context": "Android Phase B label_source",
@@ -1671,13 +1391,6 @@
     "state": "reviewed",
     "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
     "sha256": "557c45b41041f9c13619df9bbbd68955c64c650808a10aa5247d8f67d4b07785"
-  },
-  "values/label_date_events": {
-    "category": "Navigation",
-    "context": "Android Phase B label_date_events",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "6cfab7474ded7472e6a9885fabb5d0de1c7a53b8ff63cd6a0bf01b2d5be6725e"
   },
   "values/label_category_filter": {
     "category": "Guidance",
@@ -1756,13 +1469,6 @@
     "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
     "sha256": "a0417ba8010e87282999019267c0fce178d0d7a16cc2f294fb15662e0ac9a547"
   },
-  "values/label_deposited_by": {
-    "category": "Guidance",
-    "context": "Android Phase B label_deposited_by",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "020def5d99fd5acfe86a1c0c3c562df5ee243c7b95f2813813ef11891822caa4"
-  },
   "values/guidance_next_month": {
     "category": "Guidance",
     "context": "Android Phase B guidance_next_month",
@@ -1770,33 +1476,12 @@
     "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
     "sha256": "2f4393743d222c8afa4a7b1cf204296caa19333a7a9b59fc6634991078fbce51"
   },
-  "values/action_toggle_bill": {
-    "category": "Action",
-    "context": "Android Phase B action_toggle_bill",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "6b1c3a8c70120fb45803638cbc97d7f0d7ae38d8ba4bd04076b41b29b96fe841"
-  },
   "values/label_occurrence_month": {
     "category": "Guidance",
     "context": "Android Phase B label_occurrence_month",
     "state": "reviewed",
     "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
     "sha256": "0d6007c687bf305f584aecd1e9114f6f72564b1a3cd4451d5177a2199dde06a5"
-  },
-  "values/action_confirm_bill": {
-    "category": "Action",
-    "context": "Android Phase B action_confirm_bill",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "b36620e88908edfa5903c982b8282d125396d379e458f0aecae3e2f0b0163ed4"
-  },
-  "values/action_skip_bill": {
-    "category": "Action",
-    "context": "Android Phase B action_skip_bill",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "f76fb64eb5f2f646a12f6c3b20034a0cfd336c012dffa7a0794168a9b6569fcc"
   },
   "values/reminder_before_bill": {
     "category": "Guidance",
@@ -1826,13 +1511,6 @@
     "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
     "sha256": "48845bff334a50a59aaecf499f28a7a24c3b4b891b8b18a9f1169ad8e8a6b261"
   },
-  "values/label_financial_cycle": {
-    "category": "Guidance",
-    "context": "Android Phase B label_financial_cycle",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "5d4a25522a239339a4f5933f6c3654ca26326052ce0a559365dd33214156d92f"
-  },
   "values/label_salary_day": {
     "category": "Guidance",
     "context": "Android Phase B label_salary_day",
@@ -1854,41 +1532,6 @@
     "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
     "sha256": "16d26116c2f4536efa19544df15395cc5386508fa6846305d4855bec622dc056"
   },
-  "values/label_bank": {
-    "category": "Guidance",
-    "context": "Android Phase B label_bank",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "a5f8fdf1860573bc62a44442b1618792ed1caa868e1697fef82b1809a09a5b31"
-  },
-  "values/label_card_name": {
-    "category": "Guidance",
-    "context": "Android Phase B label_card_name",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "e260ce2668950ee5a635d96c5a744331773034af44454f2f1a7d6cccbc1f08bd"
-  },
-  "values/label_last_four": {
-    "category": "Guidance",
-    "context": "Android Phase B label_last_four",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "1b179cd818f3f5127fb18d095891716a204d015587cbe3d621cc638c8e227ccf"
-  },
-  "values/label_holder": {
-    "category": "Guidance",
-    "context": "Android Phase B label_holder",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "1120d5f61a14abaf275f315c8bc7ec996ba0a7beedf0727b42e36c3c97cee716"
-  },
-  "values/label_card_kind": {
-    "category": "Guidance",
-    "context": "Android Phase B label_card_kind",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "2a855d548016b400f8f600a4c73ba6befa7d70b535afc33a44d58c5adac76814"
-  },
   "values/label_debit": {
     "category": "Status",
     "context": "Android Phase B label_debit",
@@ -1902,27 +1545,6 @@
     "state": "reviewed",
     "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
     "sha256": "fb1875d0a5e85f29f239c293e5837e234fa07068b040fd11c2078c28df7d72d4"
-  },
-  "values/label_shared_visibility": {
-    "category": "Guidance",
-    "context": "Android Phase B label_shared_visibility",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "2c7b4a7814c333e166912a49ad057337b8acb784d3a8f5171b1c5a7b5f75eacc"
-  },
-  "values/guidance_card_history": {
-    "category": "Guidance",
-    "context": "Android 0.2.3 / guidance_card_history",
-    "state": "reviewed",
-    "reason": "Conditional notice only while changing a currently shared card to private.",
-    "sha256": "e0b7867e421695912150e5296937e5bc3b6245220d004170da3fd6445b27e984"
-  },
-  "values/action_add_card": {
-    "category": "Action",
-    "context": "Android Phase B action_add_card",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "0aeb816097dcab664e375eb5b51e697b75f4e934b247d976ecd61f8c1d819034"
   },
   "values/label_photo": {
     "category": "Status",
@@ -2148,13 +1770,6 @@
     "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
     "sha256": "1bfa8068c2ea76fd7f1a94a19192f246f6379ffe9609213b0f4a821db500281c"
   },
-  "values/label_sealed_gift": {
-    "category": "Status",
-    "context": "Android Phase B label_sealed_gift",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "59330c7c0443c15e8f4bef5a5b871fa4006e87f993a1ab1cf0f298f475dcb87f"
-  },
   "values/gift_sealed_title": {
     "category": "Emotional",
     "context": "Android 0.2.3 / gift_sealed_title",
@@ -2232,13 +1847,6 @@
     "reason": "Localization 0.2.3 editorial review: retain the approved intimate gift meaning and sender identity; saved-state wording does not assert delivery. Candidate copy, not human visual approval.",
     "sha256": "73cb69bfbe2e154459e4f6128208f6868db7a3a89caa7a8e485bb3363c96d417"
   },
-  "values/label_nickname": {
-    "category": "Guidance",
-    "context": "Android Phase B label_nickname",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "2b7f6a84de917e387539dbe441ca22056e793d738e6c50db30c3f569e4448df3"
-  },
   "values/label_relationship": {
     "category": "Guidance",
     "context": "Android Phase B label_relationship",
@@ -2267,33 +1875,12 @@
     "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
     "sha256": "8d2dd4e8c7caa1acb407c161aad48d1201e93e0f6dcf54c8f19ae6fb3fd15127"
   },
-  "values/action_choose_avatar": {
-    "category": "Action",
-    "context": "Android Phase B action_choose_avatar",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "777794058c732b179842c9d9e83605a54054f619e1a17c39ebde20915f48a7e5"
-  },
   "values/action_navigation": {
     "category": "Action",
     "context": "Android Phase B action_navigation",
     "state": "reviewed",
     "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
     "sha256": "3db65f8c2a7d1861b4bca37da3adec5aa7905931eb6faddbc595a35f75e6ca40"
-  },
-  "values/action_add_record": {
-    "category": "Action",
-    "context": "Android Phase B action_add_record",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "950eea0391ccfaa29720068f8ea00b08c58a11b838f50da37f4cd9826ac99855"
-  },
-  "values/action_more": {
-    "category": "Action",
-    "context": "Android Phase B action_more",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "f8d46c2570e70736d62beb6e2e8df321d7cb4842a2b894f2025c47b31871d9f1"
   },
   "values/action_retry": {
     "category": "Action",
@@ -2386,13 +1973,6 @@
     "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
     "sha256": "6400f9010789ace29c3b1fa232546f29496fc5583356948e78fd1054cdbdb6b3"
   },
-  "values-zh-rCN/filter_upcoming": {
-    "category": "Status",
-    "context": "Android Phase B filter_upcoming",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "d3bec7add37b7acffa63ae0d6110413395e9bca979d7491bc47de014e5b5029f"
-  },
   "values-zh-rCN/label_none": {
     "category": "Status",
     "context": "Android Phase B label_none",
@@ -2400,33 +1980,12 @@
     "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
     "sha256": "484d55613910eb8c0917fe308b499d474115ced993cd002a17d7cc75254330a4"
   },
-  "values-zh-rCN/label_unassigned": {
-    "category": "Status",
-    "context": "Android Phase B label_unassigned",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "350c68309b7bfcd82938658a307655ae93d632f132740c7e8f7b0d61e2b07dd6"
-  },
   "values-zh-rCN/label_assignee": {
     "category": "Guidance",
     "context": "Android Phase B label_assignee",
     "state": "reviewed",
     "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
     "sha256": "a525346277ed54bd52d3cd3cd128174e3a99decdd474364256a4b4ad014c378a"
-  },
-  "values-zh-rCN/label_due_date": {
-    "category": "Guidance",
-    "context": "Android Phase B label_due_date",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "31802424217f51b030512cf9a6a8392c52e844b367f7e809e581f7391bad229c"
-  },
-  "values-zh-rCN/label_time": {
-    "category": "Guidance",
-    "context": "Android 0.2.3 / label_time",
-    "state": "reviewed",
-    "reason": "Localization 0.2.3 editorial review: native locale wording for the existing action or true state; replace untranslated English in Chinese without changing business semantics.",
-    "sha256": "4fae9d7d92d184bc22dd816ce33d9081260169da67cbc16fa52657115c3cc3a1"
   },
   "values-zh-rCN/label_recurrence": {
     "category": "Guidance",
@@ -2491,13 +2050,6 @@
     "reason": "Localization 0.2.3 editorial review: native locale wording for the existing action or true state; replace untranslated English in Chinese without changing business semantics.",
     "sha256": "b5d72c5c00f2d88ed138f2a833b5a73affb1058f6a9bf7568bc97e229a961266"
   },
-  "values-zh-rCN/action_set_next": {
-    "category": "Action",
-    "context": "Android Phase B action_set_next",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "4378c3e17baa5c97ae05d12981f14b8c42cfb4d47e6ef8282835c4bcf768baa0"
-  },
   "values-zh-rCN/action_complete_later": {
     "category": "Action",
     "context": "Android Phase B action_complete_later",
@@ -2505,75 +2057,12 @@
     "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
     "sha256": "1206855c15bc26d154848114c7173bf243d9df19a1d6590e42f9caf3968229d8"
   },
-  "values-zh-rCN/action_clear": {
-    "category": "Action",
-    "context": "Android Phase B action_clear",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "bce2377283c2455ab8b1deb7711af90638f10ef82e345eb354e9296ff9397a56"
-  },
   "values-zh-rCN/label_month_day": {
     "category": "Guidance",
     "context": "Android Phase B label_month_day",
     "state": "reviewed",
     "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
     "sha256": "75c4f683318f440f3d37b81f2a5f3c3aa7c9c6734d133f0b344be7801d7e0196"
-  },
-  "values-zh-rCN/label_currency": {
-    "category": "Navigation",
-    "context": "Android Phase B label_currency",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "9677f386bdcdd9c4d0a9a6ca485a420470bbd60813608a4176c837f5b1d2ad2e"
-  },
-  "values-zh-rCN/action_search": {
-    "category": "Action",
-    "context": "Android Phase B action_search",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "44ce7ae909bbb28bbbe3cbbba8d617b71217869d62741b4c104dc123a6ef603d"
-  },
-  "values-zh-rCN/label_original_amount": {
-    "category": "Guidance",
-    "context": "Android Phase B label_original_amount",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "fee8c0943c6c369125c3fe1c9debd4a20ac68c7dde27e5bbc4f9fadf75a9b703"
-  },
-  "values-zh-rCN/label_final_cny": {
-    "category": "Guidance",
-    "context": "Android Phase B label_final_cny",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "4658bc163bc995551a2d2e3b014d209f7dcabd46395c9778b38dc62f30939847"
-  },
-  "values-zh-rCN/label_exchange_rate": {
-    "category": "Guidance",
-    "context": "Android Phase B label_exchange_rate",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "f64de91818925db80b06b2d6b485d2d3bc52c765ea213aca8e7a1b8d8db9d288"
-  },
-  "values-zh-rCN/label_rate_source": {
-    "category": "Guidance",
-    "context": "Android Phase B label_rate_source",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "f66e8279fea22773576b591121c20bc88772e019f8774ee15107084d72fb7c95"
-  },
-  "values-zh-rCN/label_rate_date": {
-    "category": "Guidance",
-    "context": "Android Phase B label_rate_date",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "51cc2c49e001368bdb0a45a84a91405c4c7a82cf6cf7fc556634ae4eed41dc83"
-  },
-  "values-zh-rCN/action_add_wishes": {
-    "category": "Action",
-    "context": "Android Phase B action_add_wishes",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "3022c345293a33702d59c17dc3b6f68533ea864cf02de971e19e899e56332649"
   },
   "values-zh-rCN/guidance_partner_needed": {
     "category": "Guidance",
@@ -2602,90 +2091,6 @@
     "state": "reviewed",
     "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
     "sha256": "be9c4ae2debb1422f2e32cb072fbf8c89260b2d24394821e26c54050ce9692d0"
-  },
-  "values-zh-rCN/empty_grants": {
-    "category": "Empty State",
-    "context": "Android Phase B empty_grants",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "691a26b98e2461f711bf2ed2b78d63e2032291c136be8261b7f1922e7214ddd6"
-  },
-  "values-zh-rCN/label_fulfiller": {
-    "category": "Guidance",
-    "context": "Android Phase B label_fulfiller",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "08dcdf90fcc3abb377b868ec6189ebff91fb1ed5b28529ef927740aa84f95436"
-  },
-  "values-zh-rCN/action_new_wish": {
-    "category": "Action",
-    "context": "Android Phase B action_new_wish",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "3d4a799b170ee67d2f0d5fcbefa5ae26d63abe705e8ab074edc1774a9eb54b06"
-  },
-  "values-zh-rCN/action_adjust_quota": {
-    "category": "Action",
-    "context": "Android Phase B action_adjust_quota",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "3b09c4395d812f5c2e647ffdf8e9dea214534c38079bc886aa2ce816c20bf4a0"
-  },
-  "values-zh-rCN/label_adjustment": {
-    "category": "Guidance",
-    "context": "Android Phase B label_adjustment",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "0258822d7e95374b16205278d34fd8a7040eb585d7aab8c6daece1d147db10ad"
-  },
-  "values-zh-rCN/label_reason": {
-    "category": "Guidance",
-    "context": "Android Phase B label_reason",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "f029d9cb4a7614ef86725b1fafa5e78adb6eaff8efc5967ee952ac73cb39bd62"
-  },
-  "values-zh-rCN/label_grant_history": {
-    "category": "Navigation",
-    "context": "Android Phase B label_grant_history",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "fc10aa325ea5baf99756c2d588ce31a5738f21c5979bdc44e824dc8e2557dc6a"
-  },
-  "values-zh-rCN/action_request_fulfillment": {
-    "category": "Action",
-    "context": "Android Phase B action_request_fulfillment",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "5bc29a63dc61d205eed7c44bfde97ad12eb80a320e165dd5d5592895818b9adc"
-  },
-  "values-zh-rCN/action_confirm_fulfillment": {
-    "category": "Action",
-    "context": "Android Phase B action_confirm_fulfillment",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "dad277e51ae218609e997d382efa0c0ca507ddcd338fadebf8af6ce6abcc2c6c"
-  },
-  "values-zh-rCN/action_reject_fulfillment": {
-    "category": "Action",
-    "context": "Android Phase B action_reject_fulfillment",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "aa236217ac45785ca31834d3f64a9463899418362a3eabd7c17837e43418e904"
-  },
-  "values-zh-rCN/tab_reserves": {
-    "category": "Navigation",
-    "context": "Android Phase B tab_reserves",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "bbbe663028b3cd152881b01cbd17d301098905512fe626782d1f14edc92b138f"
-  },
-  "values-zh-rCN/tab_expenses": {
-    "category": "Navigation",
-    "context": "Android Phase B tab_expenses",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "e679096865859f36a8673f3cc36de45bafcafff0429bbff669a66456861c2ef0"
   },
   "values-zh-rCN/tab_bills": {
     "category": "Navigation",
@@ -2764,13 +2169,6 @@
     "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
     "sha256": "dabf9952319e19c1732e94a026ebadbb88a2afdf22d6e9c846d0de25664fab59"
   },
-  "values-zh-rCN/label_shared_spending": {
-    "category": "Navigation",
-    "context": "Android Phase B label_shared_spending",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "c7a935157337324e65a5cd5f3553ff3298388f0e7a4181010b637d34f9c516de"
-  },
   "values-zh-rCN/label_total_expenses": {
     "category": "Status",
     "context": "Android Phase B label_total_expenses",
@@ -2799,13 +2197,6 @@
     "reason": "Localization 0.2.3 editorial review: native locale wording for the existing action or true state; replace untranslated English in Chinese without changing business semantics.",
     "sha256": "82a31788846b2f1d16c607b6160acad807197c2355f88742ea8ebe137217b54c"
   },
-  "values-zh-rCN/label_payment_tool": {
-    "category": "Guidance",
-    "context": "Android Phase B label_payment_tool",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "4822a0a9478450e3f4a0ff13bb44a40ed7c05198814227728b41f30b18c652cb"
-  },
   "values-zh-rCN/label_source": {
     "category": "Guidance",
     "context": "Android Phase B label_source",
@@ -2826,13 +2217,6 @@
     "state": "reviewed",
     "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
     "sha256": "390161338aed5f780f7e5fd7a883c63d5ec8c33bafcbd252c3da646172847d63"
-  },
-  "values-zh-rCN/label_date_events": {
-    "category": "Navigation",
-    "context": "Android Phase B label_date_events",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "60ebc41e479bee6e5e42d5b1b686f66bde6b3d48886f169469d7613e4c472387"
   },
   "values-zh-rCN/label_category_filter": {
     "category": "Guidance",
@@ -2911,13 +2295,6 @@
     "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
     "sha256": "e679096865859f36a8673f3cc36de45bafcafff0429bbff669a66456861c2ef0"
   },
-  "values-zh-rCN/label_deposited_by": {
-    "category": "Guidance",
-    "context": "Android Phase B label_deposited_by",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "c504039f1ffcbce37d22b2d8efe443a94b33c06f7083fcf02354eff2bab41781"
-  },
   "values-zh-rCN/guidance_next_month": {
     "category": "Guidance",
     "context": "Android Phase B guidance_next_month",
@@ -2925,33 +2302,12 @@
     "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
     "sha256": "73319f5b878f5f4ce38d19fb70b0f4b0721ef5e05a815794a7cccd89d3955552"
   },
-  "values-zh-rCN/action_toggle_bill": {
-    "category": "Action",
-    "context": "Android Phase B action_toggle_bill",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "09764747c40fe9621531bd4e02bf320c058b82bd2c99b0c9a56a82fdee963f6d"
-  },
   "values-zh-rCN/label_occurrence_month": {
     "category": "Guidance",
     "context": "Android 0.2.3 / label_occurrence_month",
     "state": "reviewed",
     "reason": "Localization 0.2.3 editorial review: native locale wording for the existing action or true state; replace untranslated English in Chinese without changing business semantics.",
     "sha256": "ad06699d5d008c9ffb6f0babac5ca8beb59413170a03b0f9e98884bebc33ad19"
-  },
-  "values-zh-rCN/action_confirm_bill": {
-    "category": "Action",
-    "context": "Android Phase B action_confirm_bill",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "909009a4821ef09eba5b9f3bb5a56ca1e7c1167b84a39443891cc744488c3117"
-  },
-  "values-zh-rCN/action_skip_bill": {
-    "category": "Action",
-    "context": "Android Phase B action_skip_bill",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "553e94225c32d3eaa1cea332ff63e2ff7a337413211b123934f923e287df4ecc"
   },
   "values-zh-rCN/reminder_before_bill": {
     "category": "Guidance",
@@ -2981,13 +2337,6 @@
     "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
     "sha256": "d301bc1258334c7c70efe8fd3ce59b45d587e6c4d50c56568453478ba217db64"
   },
-  "values-zh-rCN/label_financial_cycle": {
-    "category": "Guidance",
-    "context": "Android Phase B label_financial_cycle",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "8db49d7055bb118dba424177f6e4f8849da994a9dcd31827b8adb1e6508bb9c6"
-  },
   "values-zh-rCN/label_salary_day": {
     "category": "Guidance",
     "context": "Android Phase B label_salary_day",
@@ -3009,41 +2358,6 @@
     "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
     "sha256": "9aba5da586c22eb08c1e43dd05261ac0e90919d6e23c6a424a0709b0a5838c2b"
   },
-  "values-zh-rCN/label_bank": {
-    "category": "Guidance",
-    "context": "Android Phase B label_bank",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "641a9c1dbd555899ba755c4fa11bc1d305194bf07647d15eff23c6b61374a5bf"
-  },
-  "values-zh-rCN/label_card_name": {
-    "category": "Guidance",
-    "context": "Android Phase B label_card_name",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "a41ec76ecac2ec5853a7d5069fe53766354d09b6e53a7a0b62d9b7651294b3ae"
-  },
-  "values-zh-rCN/label_last_four": {
-    "category": "Guidance",
-    "context": "Android Phase B label_last_four",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "38aa98e736e7acecce214782525a0aa081e282f5890be3615d31ff78c21778cb"
-  },
-  "values-zh-rCN/label_holder": {
-    "category": "Guidance",
-    "context": "Android Phase B label_holder",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "b2bd2ee5fb35bd135eaa053e12cbfe22a024be180c12dfdd300cf072a845281c"
-  },
-  "values-zh-rCN/label_card_kind": {
-    "category": "Guidance",
-    "context": "Android Phase B label_card_kind",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "71ce8b6758f2b21c1815fba2d6ce31d842391a3bb3e678132915e9872e298e31"
-  },
   "values-zh-rCN/label_debit": {
     "category": "Status",
     "context": "Android Phase B label_debit",
@@ -3057,27 +2371,6 @@
     "state": "reviewed",
     "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
     "sha256": "bf4fe76a26686e0e18787e5056ca9b8a6c235e5923b5f030cff2e429eeb29b65"
-  },
-  "values-zh-rCN/label_shared_visibility": {
-    "category": "Guidance",
-    "context": "Android Phase B label_shared_visibility",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "5eda8c9b1ac94997c6330b70e0248afe9555bee029b055d77cef70209b22e818"
-  },
-  "values-zh-rCN/guidance_card_history": {
-    "category": "Guidance",
-    "context": "Android 0.2.3 / guidance_card_history",
-    "state": "reviewed",
-    "reason": "Conditional notice only while changing a currently shared card to private.",
-    "sha256": "89917b4cb49c8e87309cf990f3dbd8ae107070a5bc84b21c5d399469d5ac2d87"
-  },
-  "values-zh-rCN/action_add_card": {
-    "category": "Action",
-    "context": "Android Phase B action_add_card",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "29b0e4f4eeef38c819c5480da1c8bf969d364c7da3e17fffca1321bccf842796"
   },
   "values-zh-rCN/label_photo": {
     "category": "Status",
@@ -3303,13 +2596,6 @@
     "reason": "Localization 0.2.3 editorial review: retain the approved intimate gift meaning and sender identity; saved-state wording does not assert delivery. Candidate copy, not human visual approval.",
     "sha256": "89bed9e2ebbd56e750c563c3ef3289bff26ca148ebd78f72ffa2f286d7707cdb"
   },
-  "values-zh-rCN/label_sealed_gift": {
-    "category": "Status",
-    "context": "Android Phase B label_sealed_gift",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "69adac9655a1259354f1db88dbbc7cc6122d75f949c20459da0d329b396b14a0"
-  },
   "values-zh-rCN/gift_sealed_title": {
     "category": "Emotional",
     "context": "Android Phase B gift_sealed_title",
@@ -3387,13 +2673,6 @@
     "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
     "sha256": "b26ee65bfb3b16afdfec7a7bdecabb9fccac7db544bbe426ec7135a08ec5e970"
   },
-  "values-zh-rCN/label_nickname": {
-    "category": "Guidance",
-    "context": "Android Phase B label_nickname",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "7a1e2b964b67224c75ff57ffd9fc81f91042cde766bcabfe83cfc5c42d2988eb"
-  },
   "values-zh-rCN/label_relationship": {
     "category": "Guidance",
     "context": "Android Phase B label_relationship",
@@ -3422,33 +2701,12 @@
     "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
     "sha256": "2f5f1d6fbfb061ed02def5f4a3a151303da034681e38179744c7d1b1401f1caf"
   },
-  "values-zh-rCN/action_choose_avatar": {
-    "category": "Action",
-    "context": "Android Phase B action_choose_avatar",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "e3cfc03028c9d822226194226b876a0e8d0e7a2460e8d166bcca4a077297cfd4"
-  },
   "values-zh-rCN/action_navigation": {
     "category": "Action",
     "context": "Android Phase B action_navigation",
     "state": "reviewed",
     "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
     "sha256": "e72622fe470d04bc588375b9a788202c36a9a133eba8701f2ce12ecdb8924e0d"
-  },
-  "values-zh-rCN/action_add_record": {
-    "category": "Action",
-    "context": "Android Phase B action_add_record",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "9007ba40674f31554e30e840620949559a3dfaab805dc0177fd58c25ad3761da"
-  },
-  "values-zh-rCN/action_more": {
-    "category": "Action",
-    "context": "Android Phase B action_more",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "9f07d2ce4115f575694847a5da6bdc5cbbf67aad7db91922c31cd289cca8fb96"
   },
   "values-zh-rCN/action_retry": {
     "category": "Action",
@@ -3526,20 +2784,6 @@
     "state": "reviewed",
     "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
     "sha256": "604b451a425c36baea4bcf4e9c5d50242e5785f3770897b6bc4fbb00aeb20ff8"
-  },
-  "values/action_add_date_event": {
-    "category": "Action",
-    "context": "Android Phase B action_add_date_event",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "4a7bc20074da8ae8aaed13c4e7cb61edfc881d1b5c1bcac270adad52c1d9006c"
-  },
-  "values-zh-rCN/action_add_date_event": {
-    "category": "Action",
-    "context": "Android Phase B action_add_date_event",
-    "state": "reviewed",
-    "reason": "Requested native business action/state or required validation; gift emotional text follows approved sender-label rules.",
-    "sha256": "9d060f4e9bd727b3e253d0a8a2d47105e2fbc502ac6d4ea7a9ec1f075d7f3401"
   },
   "values/label_domain": {
     "category": "Guidance",
@@ -3821,13 +3065,6 @@
     "reason": "Specific storage failure with a recovery action; no fixed file-size limit or decorative text.",
     "sha256": "2badde4e77186300af7f1cadaae5fb7f6237703c8c1b2b0f757cf11197a3e3b7"
   },
-  "values-zh-rCN/partner_title": {
-    "category": "Status",
-    "context": "Native partner invitation; separate from own-device enrollment",
-    "state": "reviewed",
-    "reason": "Requested functional pairing action, identity verification or actual connection status; no invented partner data.",
-    "sha256": "775faa8b6f78890e6f504c2eda10ec77374a0a25736419bb9706aaf6233a7794"
-  },
   "values-zh-rCN/partner_create": {
     "category": "Action",
     "context": "Native partner invitation; separate from own-device enrollment",
@@ -3911,13 +3148,6 @@
     "state": "reviewed",
     "reason": "Requested functional pairing action, identity verification or actual connection status; no invented partner data.",
     "sha256": "6e325f1a2bf4feb8e07adbaa23d0fc0c2586a6594e2b5110b80471a92b1e5fd3"
-  },
-  "values/partner_title": {
-    "category": "Status",
-    "context": "Native partner invitation; separate from own-device enrollment",
-    "state": "reviewed",
-    "reason": "Requested functional pairing action, identity verification or actual connection status; no invented partner data.",
-    "sha256": "514d6835e3ab53fe5bd64ad536a622e372c50892b620b4428dc79ef146900ba0"
   },
   "values/partner_create": {
     "category": "Action",

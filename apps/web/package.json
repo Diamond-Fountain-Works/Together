@@ -1,0 +1,34 @@
+{
+  "name": "together-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "node glassSource.mjs && vite build && node bundle.mjs",
+    "test": "node --test --test-concurrency=1 tests/*.mjs",
+    "bundle:apple": "npm run typecheck && npm run build -- --publish",
+    "typecheck": "tsc --noEmit",
+    "test:contract": "node --experimental-strip-types --test tests/bridge.mjs",
+    "check": "npm run typecheck && npm run build && npm run test:contract"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "6.0.0",
+    "@ui-sdk/core": "0.1.0-beta.13",
+    "@ui-sdk/react": "0.1.0-beta.13",
+    "core-js": "3.52.0",
+    "lucide-react": "^1.96.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "valibot": "1.1.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "4.3.5",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "diff": "8.0.3",
+    "playwright-core": "^1.56.1",
+    "tailwindcss": "4.3.5",
+    "typescript": "5.9.3",
+    "vite": "8.4.4"
+  }
+}

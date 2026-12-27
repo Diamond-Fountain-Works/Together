@@ -152,14 +152,38 @@ object FinanceProjection {
         return Occurrence(day, amount, payment, active && (bill.deletedAt == null || due.toEpochMilli() <= bill.deletedAt) && month >= FinanceMonth.from(f.data("startMonth")))
     }
     data class Statistics(val total: Long, val shared: Long, val personal: Map<String, Long>, val bookBalance: Long, val verifiedBalance: Long, val provisional: Long)
-    fun statistics(s: Snapshot): Statistics {
-        val expenses = s.of("expense").filter { it.deletedAt == null && it.fields.text("status") != "skipped" }
-        val incoming = Money.sum(s.of("reserveEntry").filter { it.deletedAt == null }.map { Amount.from(it.fields.data("amount")).finalCNYMinor })
-        val shared = expenses.filter { Payment.from(it.fields.data("payment")).kind == "reserves" }
-        val spent = Money.sum(shared.map { Amount.from(it.fields.data("amount")).finalCNYMinor })
-        val pending = Money.sum(shared.filter { it.fields.text("status") == "provisional" }.map { Amount.from(it.fields.data("amount")).finalCNYMinor })
+    fun statistics(s: Snapshot, include: (ProjectedEntity) -> Boolean = { true }): Statistics {
+        var incoming = 0L
+        var total = 0L
+        var spent = 0L
+        var pending = 0L
         val personal = mutableMapOf<String, Long>()
-        for (e in expenses) Payment.from(e.fields.data("payment")).allocations(Amount.from(e.fields.data("amount")).finalCNYMinor).forEach { (id, amount) -> personal[id] = Math.addExact(personal[id] ?: 0, amount) }
-        return Statistics(Money.sum(expenses.map { Amount.from(it.fields.data("amount")).finalCNYMinor }), spent, personal, Math.subtractExact(incoming, spent), Math.addExact(Math.subtractExact(incoming, spent), pending), pending)
+        for (entry in s.entities.values) {
+            if (entry.deletedAt != null) continue
+            when (entry.base.entityType) {
+                "reserveEntry" -> if (include(entry)) incoming = Math.addExact(incoming, entry.ledger.amount.finalCNYMinor)
+                "expense" -> {
+                    val status = entry.fields.text("status")
+                    if (status == "skipped" || !include(entry)) continue
+                    val amount = entry.ledger.amount.finalCNYMinor
+                    val payment = entry.ledger.payment
+                    total = Math.addExact(total, amount)
+                    if (payment.kind == "reserves") {
+                        spent = Math.addExact(spent, amount)
+                        if (status == "provisional") pending = Math.addExact(pending, amount)
+                    } else payment.allocations(amount).forEach { (id, share) ->
+                        personal[id] = Math.addExact(personal[id] ?: 0L, share)
+                    }
+                }
+            }
+        }
+        val balance = Math.subtractExact(incoming, spent)
+        return Statistics(total, spent, personal, balance, Math.addExact(balance, pending), pending)
     }
+}
+
+class LedgerRecord internal constructor(fields: Map<String, JsonObject>) {
+    val amount by lazy { Amount.from(fields.data("amount")) }
+    val payment by lazy { Payment.from(fields.data("payment")) }
+    val date by lazy { CivilDate.from(fields.data("date")) }
 }
